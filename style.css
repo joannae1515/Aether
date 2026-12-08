@@ -6,11 +6,28 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  padding-left: 190px;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 18px;
   line-height: 1.5;
-  color: #1f2933;
-  background: #f5f7fa;
+  color: #171a16;
+  background: #f2ead8;
+}
+
+.sidebar {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 190px;
+  padding: 8px 14px;
+  background: #b5c7aa;
+}
+
+.sidebar h1 {
+  margin: 0;
+  font-size: 1.75rem;
 }
 
 main {
@@ -19,13 +36,257 @@ main {
   padding: 24px 16px;
 }
 
-h1 {
-  margin: 0 0 4px;
-  font-size: 2rem;
-  color: #12355b;
+.water-tracker,
+.exercise-tracker {
+  padding: 24px;
+  background: #fbf7ed;
+  border: 1px solid #d6cbb4;
+  border-radius: 16px;
 }
 
-.tagline {
-  margin: 0 0 24px;
-  color: #52606d;
+.water-tracker h2,
+.exercise-tracker h2 {
+  margin: 0;
+  color: #171a16;
+  font-size: 1.5rem;
+}
+
+.water-instructions,
+.exercise-instructions {
+  margin: 4px 0 20px;
+  color: #393d36;
+}
+
+.exercise-tracker {
+  margin-top: 20px;
+}
+
+.exercise-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.exercise-form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.exercise-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  color: #171a16;
+  background: #ffffff;
+  border: 1px solid #78907b;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.exercise-form button {
+  padding: 10px 16px;
+  color: #ffffff;
+  background: #315b43;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.exercise-form input:focus-visible,
+.exercise-form button:focus-visible,
+.exercise-list input:focus-visible,
+.exercise-list button:focus-visible {
+  outline: 3px solid #171a16;
+  outline-offset: 2px;
+}
+
+.exercise-empty {
+  margin: 16px 0 0;
+  color: #393d36;
+}
+
+.exercise-list {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #f2ead8;
+  border-radius: 8px;
+}
+
+.exercise-item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.exercise-edit-button,
+.exercise-cancel-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  color: #315b43;
+  background: transparent;
+  border: 1px solid #78907b;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.exercise-edit-button {
+  flex: 0 0 36px;
+  font-size: 1.3rem;
+}
+
+.exercise-editor {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+
+.exercise-edit-input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  color: #171a16;
+  background: #ffffff;
+  border: 1px solid #78907b;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.exercise-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.exercise-save-button,
+.exercise-delete-button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.exercise-save-button {
+  color: #ffffff;
+  background: #315b43;
+  border: 1px solid #315b43;
+}
+
+.exercise-delete-button {
+  color: #171a16;
+  background: transparent;
+  border: 1px solid #78907b;
+}
+
+.exercise-item input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  accent-color: #315b43;
+}
+
+.exercise-item input:checked + span {
+  color: #526052;
+  text-decoration: line-through;
+}
+
+.water-drops {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+}
+
+.water-drop {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 46px;
+  padding: 8px;
+  place-items: center;
+  color: #52705a;
+  background: #f2ead8;
+  border: 1px solid #78907b;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.water-drop svg {
+  width: 20px;
+  height: 26px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.water-drop.is-filled {
+  color: #ffffff;
+  background: #315b43;
+  border-color: #315b43;
+}
+
+.water-drop.is-filled svg {
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+.water-drop:focus-visible {
+  outline: 3px solid #171a16;
+  outline-offset: 3px;
+}
+
+.water-count {
+  margin: 20px 0 0;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  body {
+    padding-left: 112px;
+  }
+
+  .sidebar {
+    width: 112px;
+    padding: 8px;
+  }
+
+  .sidebar h1 {
+    font-size: 1.25rem;
+  }
+
+  main {
+    padding: 20px 10px;
+  }
+
+  .water-tracker,
+  .exercise-tracker {
+    padding: 16px 10px;
+  }
+
+  .water-drops {
+    gap: 4px;
+  }
+
+  .water-drop {
+    flex-basis: 36px;
+    width: 36px;
+  }
 }

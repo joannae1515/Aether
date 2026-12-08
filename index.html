@@ -3,16 +3,64 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My App</title>
+  <title>Aether</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>My App</h1>
-    <p class="tagline">Built at the Computhink AI Coding Camp.</p>
+  <aside class="sidebar" aria-label="App sidebar">
+    <h1>Aether</h1>
+  </aside>
 
-    <!-- Your app goes here. Build it one Must at a time with Copilot. -->
+  <main>
+    <section class="water-tracker" aria-labelledby="water-heading">
+      <h2 id="water-heading">Water intake</h2>
+      <p class="water-instructions">Tap a droplet for each cup of water you drink.</p>
+      <div class="water-drops" role="group" aria-label="Water cups">
+        <button class="water-drop" type="button" aria-label="Cup 1, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+        <button class="water-drop" type="button" aria-label="Cup 2, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+        <button class="water-drop" type="button" aria-label="Cup 3, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+        <button class="water-drop" type="button" aria-label="Cup 4, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+        <button class="water-drop" type="button" aria-label="Cup 5, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+        <button class="water-drop" type="button" aria-label="Cup 6, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+        <button class="water-drop" type="button" aria-label="Cup 7, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+        <button class="water-drop" type="button" aria-label="Cup 8, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+        <button class="water-drop" type="button" aria-label="Cup 9, empty" aria-pressed="false">
+          <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
+        </button>
+      </div>
+      <p class="water-count" aria-live="polite">0 of 9 cups tracked</p>
+    </section>
+
+    <section class="exercise-tracker" aria-labelledby="exercise-heading">
+      <h2 id="exercise-heading">Today's exercise</h2>
+      <p class="exercise-instructions">Add exercises you want to do today, then check them off when you're done.</p>
+      <form class="exercise-form" id="exercise-form">
+        <label for="exercise-input">Exercise</label>
+        <div class="exercise-form-row">
+          <input id="exercise-input" name="exercise" type="text" maxlength="100" placeholder="For example, take a walk" required>
+          <button type="submit">Add</button>
+        </div>
+      </form>
+      <p class="exercise-empty" id="exercise-empty">No exercises added yet.</p>
+      <ul class="exercise-list" id="exercise-list" aria-label="Today's exercises"></ul>
+    </section>
   </main>
 
   <script src="script.js"></script>
