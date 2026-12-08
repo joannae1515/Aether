@@ -193,6 +193,183 @@ exerciseForm.addEventListener("submit", (event) => {
 
 renderExercises();
 
+const reflectionStorageKey = "health-tracker-daily-reflections";
+const savedReflectionData = JSON.parse(localStorage.getItem(reflectionStorageKey) || "[]");
+let reflections = Array.isArray(savedReflectionData) ? savedReflectionData : [];
+let editingReflectionDate = today;
+let openReflectionDate = null;
+const reflectionForm = document.querySelector("#reflection-form");
+const reflectionDateLabel = document.querySelector("#reflection-date");
+const reflectionSaveButton = document.querySelector("#reflection-save-button");
+const reflectionCancelButton = document.querySelector("#reflection-cancel-edit");
+const reflectionStatus = document.querySelector("#reflection-status");
+const reflectionHistoryList = document.querySelector("#reflection-history-list");
+const reflectionHistoryEmpty = document.querySelector("#reflection-history-empty");
+const reflectionDialog = document.querySelector("#reflection-dialog");
+const reflectionDialogDate = document.querySelector("#reflection-dialog-date");
+const reflectionDialogMood = document.querySelector("#reflection-dialog-mood");
+const reflectionDialogDetails = document.querySelector("#reflection-dialog-details");
+
+function formatReflectionDate(date) {
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+}
+
+function getReflection(date) {
+  return reflections.find((reflection) => reflection.date === date);
+}
+
+function saveReflections() {
+  localStorage.setItem(reflectionStorageKey, JSON.stringify(reflections));
+}
+
+function setReflectionForm(date) {
+  const reflection = getReflection(date);
+  editingReflectionDate = date;
+  reflectionDateLabel.dateTime = date;
+  reflectionDateLabel.textContent = formatReflectionDate(date);
+  reflectionForm.querySelectorAll('input[name="reflection-mood"]').forEach((input) => {
+    input.checked = input.value === reflection?.mood;
+  });
+  reflectionForm.querySelector("#reflection-energy").value = reflection?.energy || "";
+  reflectionForm.querySelector("#reflection-experience").value = reflection?.experience || "";
+  reflectionForm.querySelector("#reflection-goal").value = reflection?.goal || "";
+  reflectionCancelButton.hidden = date === today;
+  reflectionSaveButton.textContent = date === today ? "Save Reflection" : "Save Changes";
+}
+
+function renderReflectionHistory() {
+  reflectionHistoryList.replaceChildren();
+  const newestFirst = [...reflections].sort((a, b) => b.date.localeCompare(a.date));
+  reflectionHistoryEmpty.hidden = newestFirst.length > 0;
+
+  newestFirst.forEach((reflection) => {
+    const card = document.createElement("button");
+    const cardTop = document.createElement("span");
+    const date = document.createElement("time");
+    const mood = document.createElement("span");
+    const preview = document.createElement("span");
+    const shortNote = reflection.experience || reflection.energy || reflection.goal || "No written notes yet.";
+
+    card.type = "button";
+    card.className = "reflection-history-card";
+    card.setAttribute("aria-label", `Open reflection for ${formatReflectionDate(reflection.date)}`);
+    cardTop.className = "reflection-history-card-top";
+    date.dateTime = reflection.date;
+    date.textContent = formatReflectionDate(reflection.date);
+    mood.className = "reflection-history-mood";
+    mood.textContent = reflection.mood;
+    preview.className = "reflection-history-preview";
+    preview.textContent = shortNote.length > 100 ? `${shortNote.slice(0, 97)}...` : shortNote;
+    cardTop.append(date, mood);
+    card.append(cardTop, preview);
+    card.addEventListener("click", () => openReflection(reflection.date));
+    reflectionHistoryList.append(card);
+  });
+}
+
+function openReflection(date) {
+  const reflection = getReflection(date);
+  if (!reflection) {
+    return;
+  }
+
+  openReflectionDate = date;
+  reflectionDialogDate.dateTime = date;
+  reflectionDialogDate.textContent = formatReflectionDate(date);
+  reflectionDialogMood.textContent = reflection.mood;
+  reflectionDialogDetails.replaceChildren();
+
+  [
+    ["Energy", reflection.energy],
+    ["Something noticed or enjoyed", reflection.experience],
+    ["A small goal or kind thing for tomorrow", reflection.goal]
+  ].forEach(([label, answer]) => {
+    const row = document.createElement("div");
+    const term = document.createElement("dt");
+    const description = document.createElement("dd");
+    term.textContent = label;
+    description.textContent = answer || "No note added.";
+    row.append(term, description);
+    reflectionDialogDetails.append(row);
+  });
+
+  reflectionDialog.showModal();
+}
+
+reflectionForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const mood = reflectionForm.querySelector('input[name="reflection-mood"]:checked');
+  if (!mood) {
+    return;
+  }
+
+  const savedDate = editingReflectionDate;
+  const reflection = {
+    date: savedDate,
+    mood: mood.value,
+    energy: reflectionForm.querySelector("#reflection-energy").value.trim(),
+    experience: reflectionForm.querySelector("#reflection-experience").value.trim(),
+    goal: reflectionForm.querySelector("#reflection-goal").value.trim()
+  };
+  const existingIndex = reflections.findIndex((entry) => entry.date === savedDate);
+
+  if (existingIndex === -1) {
+    reflections.push(reflection);
+  } else {
+    reflections[existingIndex] = reflection;
+  }
+
+  saveReflections();
+  renderReflectionHistory();
+  setReflectionForm(today);
+  reflectionStatus.textContent = savedDate === today
+    ? "Your reflection was saved for today."
+    : `Your reflection for ${formatReflectionDate(savedDate)} was updated.`;
+});
+
+reflectionCancelButton.addEventListener("click", () => {
+  setReflectionForm(today);
+  reflectionStatus.textContent = "";
+});
+
+document.querySelector("#reflection-dialog-edit").addEventListener("click", () => {
+  const date = openReflectionDate;
+  reflectionDialog.close();
+  if (date) {
+    setReflectionForm(date);
+    reflectionStatus.textContent = `Editing your reflection for ${formatReflectionDate(date)}.`;
+    reflectionForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
+
+document.querySelector("#reflection-dialog-delete").addEventListener("click", () => {
+  const date = openReflectionDate;
+  if (!date || !window.confirm("Delete this reflection? This cannot be undone.")) {
+    return;
+  }
+
+  reflections = reflections.filter((reflection) => reflection.date !== date);
+  saveReflections();
+  renderReflectionHistory();
+  reflectionDialog.close();
+  if (editingReflectionDate === date) {
+    setReflectionForm(today);
+  }
+  reflectionStatus.textContent = `Your reflection for ${formatReflectionDate(date)} was deleted.`;
+});
+
+document.querySelector("#reflection-dialog-close").addEventListener("click", () => {
+  reflectionDialog.close();
+});
+
+setReflectionForm(today);
+renderReflectionHistory();
+
 const calendarGrid = document.querySelector("#calendar-grid");
 const calendarMonth = document.querySelector("#calendar-month");
 const calendarSelectedDate = document.querySelector("#calendar-selected-date");
@@ -771,21 +948,251 @@ const exerciseLibraryData = [
 ];
 
 const libraryIllustrations = {
-  "chair-squat": { head: "55 16", body: "M55 24V46 M55 31L42 39 M55 31L68 39 M55 46L44 58L43 72 M55 46L66 58L68 72", detail: "M79 42V73 M79 50H93 M79 55H93" },
-  "wall-push": { head: "34 19", body: "M38 27L52 45 M43 32L58 42L78 45 M52 45L47 63L42 75 M52 45L65 61L72 74", detail: "M86 20V77" },
-  "bird-dog": { head: "28 36", body: "M35 42L61 46 M43 43L35 59 M58 46L68 58 M43 43L25 29 M60 46L79 32", detail: "" },
-  "seated-stretch": { head: "36 22", body: "M36 30L42 48 M42 48L30 59 M42 48L56 52L77 52 M30 59L27 72 M77 52L82 72", detail: "" },
-  "calf-stretch": { head: "37 19", body: "M39 27L48 46 M48 46L64 57L79 66 M48 46L35 59L25 72 M48 46L62 59L68 72", detail: "M88 18V77 M79 66H89" },
-  "shoulder-stretch": { head: "55 17", body: "M55 25V48 M55 31L41 40L30 39 M55 31L69 40L80 34 M55 48L46 63L46 74 M55 48L64 63L64 74", detail: "M30 39L69 40" },
-  "cat-cow": { head: "28 39", body: "M36 45L61 43 M42 44L36 62 M59 44L66 62 M39 45L29 32 M61 43L76 49", detail: "" },
-  "shoulder-circles": { head: "55 17", body: "M55 25V51 M55 32L38 39 M55 32L72 39 M55 51L46 70 M55 51L64 70", detail: "M31 27C23 33 23 43 29 48 M79 27C87 33 87 43 81 48" },
-  "ankle-circles": { head: "40 20", body: "M40 28V46 M40 35L29 43 M40 35L50 43 M40 46L31 57L28 70 M40 46L51 56L66 61", detail: "M67 54C77 54 81 62 76 68" },
-  walking: { head: "51 17", body: "M51 25L54 46 M53 31L39 40 M53 31L68 37 M54 46L42 58L38 73 M54 46L67 56L74 68", detail: "M19 70H92" },
-  dance: { head: "55 17", body: "M55 25V48 M55 32L38 21L31 27 M55 32L72 20L80 27 M55 48L43 59L37 73 M55 48L69 58L77 70", detail: "M20 32L25 29 M86 35L91 32 M31 13L35 10 M77 11L81 14" },
-  marching: { head: "54 17", body: "M54 25V47 M54 32L40 40 M54 32L68 40 M54 47L44 59L40 73 M54 47L69 53L70 68", detail: "M82 34V75 M82 42H91" },
-  breathing: { head: "55 22", body: "M55 30V50 M55 36L40 43 M55 36L70 43 M55 50L43 59L36 67 M55 50L67 59L74 67", detail: "M28 31C24 35 24 40 28 44 M82 31C86 35 86 40 82 44" },
-  "gentle-reach": { head: "55 17", body: "M55 25V49 M55 32L41 40 M55 32L69 24L70 7 M55 49L45 62L44 74 M55 49L65 62L66 74", detail: "" },
-  balance: { head: "55 17", body: "M55 25V50 M55 32L42 42 M55 32L69 42 M55 50L45 64L43 74 M55 50L67 58L72 48", detail: "M84 26V75 M80 75H90" }
+  "chair-squat": {
+    head: "M72 23C72 17 76 13 82 13C88 13 91 18 90 24C89 29 86 32 82 33C77 32 73 28 72 23Z",
+    hair: "M72 22C73 16 77 12 83 12C88 12 91 16 91 21C87 18 84 18 81 19C78 20 75 22 72 24",
+    face: ["M77 23H78", "M85 23H86", "M81 24L80 27L82 28", "M79 30Q82 31 84 29"],
+    torso: ["M77 34C74 35 71 38 70 42L73 56C75 61 80 65 87 66L95 62L91 43C90 38 86 35 83 34", "M77 35L82 39L87 35"],
+    arms: [
+      "M72 40C70 43 70 46 73 48L85 53L100 56Q103 57 104 54M69 43L71 50L83 56L99 59",
+      "M86 40C89 42 91 45 93 47L105 52Q108 53 109 51M85 44L91 50L104 56L108 55"
+    ],
+    legs: [
+      "M78 63C81 66 86 69 92 74L100 82L101 97M85 66L89 73L96 83L96 97M97 97Q101 99 106 99",
+      "M88 64L97 69L108 77L111 95M94 67L102 73L114 79L117 95M111 95Q115 97 120 97"
+    ],
+    props: ["M104 78H151M109 78V102M148 78V102M148 49V102"],
+    details: ["M73 56Q80 59 87 57", "M89 42Q92 51 94 60"]
+  },
+  "wall-push": {
+    head: "M58 25C57 19 60 15 65 14C71 13 75 17 76 22L74 28L70 32L67 37L61 33L60 29Z",
+    hair: "M58 24C57 18 61 14 66 14C71 14 75 17 76 22Q71 19 67 21L61 27",
+    face: ["M72 24L75 25L72 27", "M68 28L70 29"],
+    torso: ["M69 35C74 37 78 40 82 44L98 59C101 62 100 67 97 70L91 75L85 69L71 55L65 46", "M70 39L76 45L82 51L93 62"],
+    arms: [
+      "M70 38C75 39 81 41 86 44L102 55L137 60Q140 60 142 58M72 43L84 47L99 59L137 64",
+      "M74 43L84 47L103 59L137 65Q140 65 142 63M76 47L86 52L100 63L137 69"
+    ],
+    legs: [
+      "M91 70L104 76L116 79L135 82L144 84M89 75L102 82L116 85L134 88L143 90",
+      "M96 69L108 77L121 82L139 88L145 91M94 75L105 83L119 88L137 93L144 96"
+    ],
+    props: ["M150 16V108"],
+    details: ["M82 46Q88 49 93 55", "M94 71L100 76"]
+  },
+  "bird-dog": {
+    head: "M128 48C134 48 138 52 137 58L134 63L128 65L123 61L120 56L122 51Z",
+    hair: "M121 55C120 50 124 47 129 47C134 47 138 51 137 55Q132 52 127 54L123 58",
+    face: ["M121 56L118 57L121 59", "M124 60L126 61"],
+    torso: ["M67 68C78 64 94 64 108 69L119 74C122 77 121 82 117 84C101 87 83 83 68 81", "M70 72Q88 69 106 73"],
+    arms: [
+      "M73 72C72 79 70 86 67 92L64 98M78 74L75 85L71 93L70 98",
+      "M112 72L122 63L139 57L152 54M115 76L126 67L140 61L153 59"
+    ],
+    legs: [
+      "M73 79L65 86L59 93L58 99M79 80L72 89L66 95L65 99",
+      "M72 80Q60 79 48 75L31 71M72 84Q60 83 48 79L31 75"
+    ],
+    props: [],
+    details: ["M80 72Q94 69 106 73"]
+  },
+  "seated-stretch": {
+    head: "M70 23C70 17 74 13 80 13C86 13 89 18 88 24L85 30L80 33L75 30L71 27Z",
+    hair: "M70 23C70 17 75 12 81 13C86 13 89 17 88 22Q84 19 80 20L73 26",
+    face: ["M85 23L88 24L85 26", "M81 29L83 29"],
+    torso: ["M76 34C81 34 85 37 87 42L92 57L99 65L93 70L86 64L78 54L73 43", "M77 39L83 44L87 55"],
+    arms: [
+      "M76 39L88 48L102 58L125 67L137 70M78 44L90 53L105 62L126 70L137 73",
+      "M83 40L95 49L108 59L127 67L139 69M85 45L97 54L111 63L129 70L140 72"
+    ],
+    legs: [
+      "M91 65L108 68L129 69L149 73L157 77M92 70L108 74L129 75L149 79",
+      "M92 68L81 77L76 87L75 94M97 70L87 80L83 89L82 94M75 94H87"
+    ],
+    props: ["M71 68H105M74 68V99M102 68V99M70 99H106"],
+    details: ["M84 42Q89 52 92 60", "M130 67L133 74"]
+  },
+  "calf-stretch": {
+    head: "M61 24C60 18 64 14 70 14C76 14 79 18 78 24L75 30L70 33L65 30L62 27Z",
+    hair: "M61 23C61 17 65 13 71 13C76 14 79 18 78 22Q74 19 70 20L64 26",
+    face: ["M75 23L78 24L75 26", "M71 29L73 29"],
+    torso: ["M66 35C71 34 76 37 78 42L85 59L88 66L82 71L76 66L69 53L65 43", "M69 39L75 44L80 57"],
+    arms: [
+      "M68 39L81 42L101 42L127 44L135 46M69 44L82 47L101 47L127 49L135 51",
+      "M75 41L89 45L107 46L128 49L135 51M76 46L90 50L107 51L128 54L135 56"
+    ],
+    legs: [
+      "M82 67L96 75L103 84L104 98M88 68L101 77L108 85L109 98",
+      "M79 68L68 76L56 86L39 92L23 92M83 71L72 81L60 91L40 97L23 97"
+    ],
+    props: ["M138 16V106"],
+    details: ["M75 44Q81 52 84 61", "M37 89L40 98"]
+  },
+  "shoulder-stretch": {
+    head: "M81 23C81 17 85 13 91 13C97 13 101 17 100 23C100 29 96 33 91 33C86 33 82 29 81 23Z",
+    hair: "M81 22C81 16 86 12 92 13C97 13 101 17 100 22Q96 18 91 19Q86 18 81 22",
+    face: ["M87 23H88", "M94 23H95", "M91 24L90 27L92 28", "M89 30Q92 31 94 29"],
+    torso: ["M85 34C81 35 78 38 77 43L75 58C77 64 83 68 91 69C99 68 105 64 107 58L105 43C104 38 101 35 97 34", "M84 38L91 42L98 38"],
+    arms: [
+      "M80 40L71 45L64 53L74 57L98 54L107 51M78 45L69 51L62 56L73 61L98 58L108 55",
+      "M101 41L108 46L102 53L84 55L76 53M103 46L112 50L105 57L85 60L75 58"
+    ],
+    legs: [
+      "M83 66L80 81L78 97M89 68L87 82L85 98",
+      "M96 68L100 82L102 98M101 66L107 81L109 97"
+    ],
+    props: [],
+    details: ["M85 40Q91 44 97 40"]
+  },
+  "cat-cow": {
+    head: "M126 48C132 47 137 51 137 56L134 62L129 65L124 62L120 57L122 51Z",
+    hair: "M121 55C120 49 124 46 130 47C135 48 138 52 137 56Q132 52 127 54L123 59",
+    face: ["M121 56L118 57L121 59", "M124 61L126 62"],
+    torso: ["M64 70Q78 58 91 61Q104 63 116 72L121 77Q120 82 115 83Q100 80 88 76Q77 75 67 82", "M69 72Q84 64 98 68Q107 70 115 76"],
+    arms: [
+      "M111 73L118 83L122 94L123 99M116 71L125 82L129 94L130 99",
+      "M116 72L127 80L133 91L134 98M120 70L132 78L138 90L139 97"
+    ],
+    legs: [
+      "M70 77L62 84L56 93L55 99M75 78L68 86L62 94L61 99",
+      "M79 77L73 85L70 94L70 99M84 77L79 86L76 95L76 99"
+    ],
+    props: [],
+    details: ["M74 70Q89 63 104 69Q110 71 116 75"]
+  },
+  "shoulder-circles": {
+    head: "M81 23C81 17 85 13 91 13C97 13 101 17 100 23C100 29 96 33 91 33C86 33 82 29 81 23Z",
+    hair: "M81 22C81 16 86 12 92 13C97 13 101 17 100 22Q96 18 91 19Q86 18 81 22",
+    face: ["M87 23H88", "M94 23H95", "M91 24L90 27L92 28", "M89 30Q92 31 94 29"],
+    torso: ["M85 34C81 35 78 38 77 43L75 59C78 65 84 68 91 69C99 68 105 64 107 59L105 43C104 38 101 35 97 34", "M84 38L91 42L98 38"],
+    arms: [
+      "M80 40C76 43 73 47 72 52L73 65M84 43L78 51L78 65",
+      "M101 40C106 43 109 47 110 52L109 65M97 43L104 51L104 65"
+    ],
+    legs: [
+      "M83 66L80 81L78 98M89 68L86 82L84 99",
+      "M96 68L100 82L102 99M101 66L107 81L109 98"
+    ],
+    props: [],
+    details: [
+      "M70 49C63 43 65 34 72 30M69 30L68 36M69 30L75 31",
+      "M112 49C119 43 117 34 110 30M113 30L107 31M113 30L114 36",
+      "M84 39Q91 44 98 39"
+    ]
+  },
+  "ankle-circles": {
+    head: "M68 22C68 16 72 12 78 12C84 12 87 17 86 23L83 29L78 32L73 29L69 26Z",
+    hair: "M68 22C68 16 73 11 79 12C84 13 87 17 86 21Q82 18 78 19L71 25",
+    face: ["M83 22L86 23L83 25", "M79 28L81 28"],
+    torso: ["M74 33C79 33 83 36 85 41L91 56L97 64L91 69L84 64L77 53L72 42", "M75 38L82 44L87 57"],
+    arms: [
+      "M74 39L81 49L92 59L101 64M77 42L85 52L95 61L103 66",
+      "M82 40L91 49L101 59L107 64M85 43L94 52L104 61L109 66"
+    ],
+    legs: [
+      "M90 64L105 69L126 69M92 69L107 74L126 74",
+      "M106 70L109 82L112 90M111 70L114 82L117 90",
+      "M126 69L137 75L146 82L153 84M126 74L136 80L145 87L152 89"
+    ],
+    props: ["M68 64H103M71 64V100M101 64V100M68 100H104"],
+    details: ["M145 70C154 68 160 75 158 82M158 82L153 78M158 82L160 76"]
+  },
+  walking: {
+    head: "M81 21C81 15 85 11 91 11C97 11 101 15 100 21C100 27 96 31 91 31C86 31 82 27 81 21Z",
+    hair: "M81 20C81 14 86 10 92 11C97 11 101 15 100 20Q96 16 91 17Q86 16 81 20",
+    face: ["M87 21H88", "M94 21H95", "M91 22L90 25L92 26", "M89 28Q92 29 94 27"],
+    torso: ["M85 32C81 33 78 37 78 42L80 58C82 64 87 67 94 67L103 62L102 42C102 37 98 33 95 32", "M84 37L91 40L98 36"],
+    arms: [
+      "M81 39L72 47L65 57L61 61M85 42L77 51L70 61L66 64",
+      "M99 39L108 46L118 42L123 39M101 43L111 50L121 47L126 44"
+    ],
+    legs: [
+      "M85 64L76 76L67 91L54 96L49 96M90 66L82 79L73 94L61 100",
+      "M97 64L108 74L122 81L138 90L143 95M101 65L114 78L128 85L143 93"
+    ],
+    props: [],
+    details: ["M85 36Q91 40 98 36"]
+  },
+  dance: {
+    head: "M81 21C81 15 85 11 91 11C97 11 101 15 100 21C100 27 96 31 91 31C86 31 82 27 81 21Z",
+    hair: "M81 20C81 14 86 10 92 11C97 11 101 15 100 20Q96 16 91 17Q86 16 81 20",
+    face: ["M87 21H88", "M94 21H95", "M91 22L90 25L92 26", "M89 28Q92 29 94 27"],
+    torso: ["M84 32C80 34 78 38 79 43L81 58C84 64 89 67 95 66L103 60L101 41C100 36 97 33 94 32", "M84 37L91 40L98 36"],
+    arms: [
+      "M82 39L72 32L65 22L60 18L56 20M85 42L76 37L68 27L63 23L59 25",
+      "M98 39L109 32L121 35L130 31M101 42L112 37L124 41L133 37"
+    ],
+    legs: [
+      "M86 63L77 75L71 89L61 94L56 94M91 66L84 79L78 94L66 99",
+      "M96 64L108 74L122 70L131 78L136 84M101 65L114 78L127 76L136 84"
+    ],
+    props: [],
+    details: ["M85 36Q91 40 98 36"]
+  },
+  marching: {
+    head: "M81 21C81 15 85 11 91 11C97 11 101 15 100 21C100 27 96 31 91 31C86 31 82 27 81 21Z",
+    hair: "M81 20C81 14 86 10 92 11C97 11 101 15 100 20Q96 16 91 17Q86 16 81 20",
+    face: ["M87 21H88", "M94 21H95", "M91 22L90 25L92 26", "M89 28Q92 29 94 27"],
+    torso: ["M85 32C81 33 78 37 78 42L80 58C82 64 87 67 94 67L103 62L102 42C102 37 98 33 95 32", "M84 37L91 40L98 36"],
+    arms: [
+      "M81 39L91 45L105 47L132 45M84 43L94 50L106 52L132 50",
+      "M99 39L109 44L123 43L132 45M101 43L111 49L124 48L132 50"
+    ],
+    legs: [
+      "M85 64L79 78L78 96M90 66L85 80L84 98",
+      "M97 64L108 72L105 84L116 89L124 89M101 65L113 75L110 86L122 93L127 93"
+    ],
+    props: ["M141 39V104M137 47H147M141 104H150"],
+    details: ["M84 36Q91 40 98 36"]
+  },
+  breathing: {
+    head: "M81 21C81 15 85 11 91 11C97 11 101 15 100 21C100 27 96 31 91 31C86 31 82 27 81 21Z",
+    hair: "M81 20C81 14 86 10 92 11C97 11 101 15 100 20Q96 16 91 17Q86 16 81 20",
+    face: ["M87 21H88", "M94 21H95", "M91 22L90 25L92 26", "M89 28Q92 29 94 27"],
+    torso: ["M85 32C81 33 78 37 78 42L79 58C82 64 87 67 94 67L103 62L102 42C102 37 98 33 95 32", "M84 37Q91 41 98 37"],
+    arms: [
+      "M81 39L77 49L81 59L87 67M85 42L82 51L86 60L92 67",
+      "M99 39L104 49L101 59L96 67M96 42L100 51L97 60L92 67"
+    ],
+    legs: [
+      "M88 64L102 68L117 70L122 82L120 94M92 66L106 72L120 74L126 84L125 95",
+      "M98 66L112 70L127 69L133 82L134 95M102 68L116 74L130 73L137 84L139 95"
+    ],
+    props: ["M69 68H108M73 68V101M106 68V101M69 101H109"],
+    details: ["M88 58Q92 61 96 58", "M84 37Q91 41 98 37"]
+  },
+  "gentle-reach": {
+    head: "M78 22C78 16 82 12 88 12C94 12 97 17 96 23L93 29L88 32L83 29L79 26Z",
+    hair: "M78 22C78 16 83 11 89 12C94 13 97 17 96 21Q92 18 88 19L81 25",
+    face: ["M93 22L96 23L93 25", "M89 28L91 28"],
+    torso: ["M84 33C79 34 76 38 76 43L78 59C81 65 86 68 93 67L101 62L100 42C100 37 96 34 93 33", "M82 38L89 41L96 37"],
+    arms: [
+      "M79 40L70 49L67 64L67 69M83 43L75 52L72 65L72 70",
+      "M96 39L103 30L104 16L106 10M100 42L109 32L110 16L112 10"
+    ],
+    legs: [
+      "M84 64L78 79L77 97M89 66L84 81L83 98",
+      "M95 65L102 80L103 98M100 63L108 79L109 97"
+    ],
+    props: [],
+    details: ["M84 37L90 40L96 37"]
+  },
+  balance: {
+    head: "M77 21C77 15 81 11 87 11C93 11 97 15 96 21C96 27 92 31 87 31C82 31 78 27 77 21Z",
+    hair: "M77 20C77 14 82 10 88 11C93 11 97 15 96 20Q92 16 87 17Q82 16 77 20",
+    face: ["M83 21H84", "M90 21H91", "M87 22L86 25L88 26", "M85 28Q88 29 90 27"],
+    torso: ["M81 32C77 33 74 37 74 42L76 58C79 64 84 67 91 66L99 61L98 42C98 37 94 33 91 32", "M80 37L87 40L94 36"],
+    arms: [
+      "M77 39L69 48L67 59M81 42L74 51L72 61",
+      "M95 39L105 45L117 45L132 48M97 43L107 50L119 50L132 53"
+    ],
+    legs: [
+      "M83 64L77 79L76 97M88 66L83 81L82 98",
+      "M93 64L104 72L101 83L91 88L86 88M97 65L109 75L106 86L95 92L90 92"
+    ],
+    props: ["M139 38V103M135 49H145M139 103H148"],
+    details: ["M80 36L87 40L94 36"]
+  }
 };
 
 const libraryCategoryView = document.querySelector("#library-category-view");
@@ -801,29 +1208,26 @@ function createLibraryIllustration(illustrationName, exerciseName) {
   const pose = libraryIllustrations[illustrationName];
   const svgNamespace = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNamespace, "svg");
-  svg.setAttribute("viewBox", "0 0 110 86");
+  svg.setAttribute("viewBox", "0 0 180 126");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `Simple illustration for ${exerciseName}`);
+  svg.setAttribute("aria-label", `Illustration showing how to do ${exerciseName}`);
 
-  const head = document.createElementNS(svgNamespace, "circle");
-  const [headX, headY] = pose.head.split(" ");
-  head.setAttribute("cx", headX);
-  head.setAttribute("cy", headY);
-  head.setAttribute("r", "7");
-  head.setAttribute("class", "illustration-head");
-
-  const body = document.createElementNS(svgNamespace, "path");
-  body.setAttribute("d", pose.body);
-  body.setAttribute("class", "illustration-lines");
-
-  svg.append(head, body);
-
-  if (pose.detail) {
-    const detail = document.createElementNS(svgNamespace, "path");
-    detail.setAttribute("d", pose.detail);
-    detail.setAttribute("class", "illustration-detail");
-    svg.append(detail);
+  function addPaths(paths, className) {
+    paths.forEach((pathData) => {
+    const path = document.createElementNS(svgNamespace, "path");
+    path.setAttribute("d", pathData);
+    path.setAttribute("class", className);
+    svg.append(path);
+    });
   }
+
+  addPaths(pose.props, "illustration-prop");
+  addPaths(pose.legs, "illustration-anatomy");
+  addPaths(pose.torso, "illustration-anatomy");
+  addPaths(pose.arms, "illustration-anatomy");
+  addPaths([pose.head], "illustration-head");
+  addPaths([pose.hair, ...pose.face], "illustration-face");
+  addPaths(pose.details, "illustration-detail");
 
   return svg;
 }

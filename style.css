@@ -23,7 +23,7 @@
   --animal-art: #E5E8DC;
   --flower-art: #EEE5DB;
   --space-art: #E0E4E9;
-  --illustration-ink: #687761;
+  --illustration-ink: #4F5B4C;
 }
 
 body[data-color-mode="dark"] {
@@ -202,11 +202,16 @@ main {
 
 .water-tracker,
 .exercise-tracker,
+.daily-reflection-tracker,
 .calendar-tracker {
   padding: 32px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 20px;
+}
+
+#tracker-page .daily-reflection-tracker {
+  grid-column: 1 / -1;
 }
 
 #tracker-page .water-tracker,
@@ -216,6 +221,7 @@ main {
 
 .water-tracker h2,
 .exercise-tracker h2,
+.daily-reflection-tracker h2,
 .calendar-tracker h2 {
   margin: 0;
   color: var(--charcoal);
@@ -225,7 +231,8 @@ main {
 }
 
 .water-instructions,
-.exercise-instructions {
+.exercise-instructions,
+.reflection-intro {
   margin: 8px 0 24px;
   color: var(--muted);
 }
@@ -559,6 +566,265 @@ main {
   font-weight: 600;
 }
 
+.reflection-form {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+
+.reflection-date-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.reflection-mood-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reflection-mood-field legend,
+.reflection-text-question label {
+  margin-bottom: 8px;
+  color: var(--charcoal);
+  font-weight: 600;
+}
+
+.reflection-mood-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reflection-mood-option {
+  position: relative;
+  cursor: pointer;
+}
+
+.reflection-mood-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.reflection-mood-option span {
+  display: block;
+  padding: 8px 14px;
+  color: var(--charcoal);
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.reflection-mood-option input:checked + span {
+  color: var(--on-accent);
+  background: var(--selected);
+  border-color: var(--selected);
+}
+
+.reflection-mood-option input:focus-visible + span {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 3px;
+}
+
+.reflection-text-question label {
+  display: block;
+}
+
+.reflection-text-question textarea {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  color: var(--charcoal);
+  background: var(--input-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+
+.reflection-text-question textarea:focus-visible,
+.reflection-form-actions button:focus-visible,
+.reflection-history-card:focus-visible,
+.reflection-dialog-actions button:focus-visible {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 2px;
+}
+
+.reflection-form-actions,
+.reflection-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reflection-form-actions button,
+.reflection-dialog-actions button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reflection-save-button,
+.reflection-dialog-edit {
+  color: var(--on-accent);
+  background: var(--green);
+  border: 1px solid var(--green);
+}
+
+.reflection-cancel-button,
+.reflection-dialog-close {
+  color: var(--charcoal);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+.reflection-status {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--olive);
+  font-weight: 600;
+}
+
+.reflection-history {
+  max-width: 760px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.reflection-history h3 {
+  margin: 0 0 12px;
+  color: var(--charcoal);
+  font-size: 1.15rem;
+}
+
+.reflection-history-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.reflection-history-list {
+  display: grid;
+  gap: 8px;
+}
+
+.reflection-history-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  color: var(--charcoal);
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reflection-history-card:hover {
+  border-color: var(--olive);
+}
+
+.reflection-history-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.reflection-history-mood,
+.reflection-dialog-mood {
+  padding: 3px 10px;
+  color: var(--olive);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.reflection-history-preview {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reflection-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: min(80vh, 700px);
+  padding: 24px;
+  overflow-y: auto;
+  color: var(--charcoal);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.reflection-dialog::backdrop {
+  background: rgba(25, 30, 25, 0.48);
+}
+
+.reflection-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.reflection-dialog-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.reflection-dialog-header time {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.reflection-dialog-mood {
+  flex: 0 0 auto;
+}
+
+.reflection-dialog-details {
+  display: grid;
+  gap: 14px;
+  margin: 24px 0;
+}
+
+.reflection-dialog-details div {
+  display: grid;
+  gap: 3px;
+}
+
+.reflection-dialog-details dt {
+  color: var(--charcoal);
+  font-weight: 600;
+}
+
+.reflection-dialog-details dd {
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reflection-dialog-delete {
+  color: var(--error-text);
+  background: transparent;
+  border: 1px solid var(--error-text);
+}
+
 .library-shell {
   width: 100%;
   max-width: 1080px;
@@ -696,31 +962,38 @@ main {
   display: grid;
   min-height: 116px;
   place-items: center;
-  background: var(--sage);
+  background: transparent;
 }
 
 .exercise-illustration svg {
-  width: 138px;
-  height: 104px;
+  width: 170px;
+  height: 116px;
+  max-width: 100%;
   overflow: visible;
 }
 
-.illustration-head {
-  fill: var(--illustration-ink);
-}
-
-.illustration-lines,
+.illustration-head,
+.illustration-anatomy,
+.illustration-face,
 .illustration-detail {
   fill: none;
   stroke: var(--illustration-ink);
+  stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 4;
+}
+
+.illustration-prop {
+  fill: none;
+  stroke: var(--olive);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
 }
 
 .illustration-detail {
   stroke: var(--olive);
-  stroke-width: 2.5;
+  stroke-width: 1.3;
 }
 
 .library-exercise-details {
@@ -1337,6 +1610,7 @@ main {
 
   .water-tracker,
   .exercise-tracker,
+  .daily-reflection-tracker,
   .calendar-tracker {
     padding: 22px 18px;
   }

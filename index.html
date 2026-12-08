@@ -75,6 +75,82 @@
       <p class="exercise-empty" id="exercise-empty">No exercises added yet.</p>
       <ul class="exercise-list" id="exercise-list" aria-label="Today's exercises"></ul>
       </section>
+
+      <section class="daily-reflection-tracker" aria-labelledby="reflection-heading">
+        <h2 id="reflection-heading">Daily Reflection</h2>
+        <p class="reflection-intro">Take a moment to notice how your day went. Your answers stay saved on this device.</p>
+
+        <form class="reflection-form" id="reflection-form">
+          <p class="reflection-date-line">Reflection date: <time id="reflection-date"></time></p>
+
+          <fieldset class="reflection-mood-field">
+            <legend>How are you feeling today?</legend>
+            <div class="reflection-mood-options">
+              <label class="reflection-mood-option">
+                <input type="radio" name="reflection-mood" value="Great" required>
+                <span>Great</span>
+              </label>
+              <label class="reflection-mood-option">
+                <input type="radio" name="reflection-mood" value="Good">
+                <span>Good</span>
+              </label>
+              <label class="reflection-mood-option">
+                <input type="radio" name="reflection-mood" value="Okay">
+                <span>Okay</span>
+              </label>
+              <label class="reflection-mood-option">
+                <input type="radio" name="reflection-mood" value="Low">
+                <span>Low</span>
+              </label>
+              <label class="reflection-mood-option">
+                <input type="radio" name="reflection-mood" value="Tough">
+                <span>Tough</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="reflection-text-question">
+            <label for="reflection-energy">How was your energy today?</label>
+            <textarea id="reflection-energy" name="energy" maxlength="240" rows="2" placeholder="For example, what gave you energy or felt tiring?"></textarea>
+          </div>
+          <div class="reflection-text-question">
+            <label for="reflection-experience">What is one thing you noticed or enjoyed today?</label>
+            <textarea id="reflection-experience" name="experience" maxlength="300" rows="2" placeholder="A small moment is worth writing down."></textarea>
+          </div>
+          <div class="reflection-text-question">
+            <label for="reflection-goal">What is one small goal or kind thing for tomorrow?</label>
+            <textarea id="reflection-goal" name="goal" maxlength="240" rows="2" placeholder="Keep it simple and make it your own."></textarea>
+          </div>
+
+          <div class="reflection-form-actions">
+            <button class="reflection-save-button" type="submit" id="reflection-save-button">Save Reflection</button>
+            <button class="reflection-cancel-button" type="button" id="reflection-cancel-edit" hidden>Cancel editing</button>
+          </div>
+          <p class="reflection-status" id="reflection-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <section class="reflection-history" aria-labelledby="reflection-history-heading">
+          <h3 id="reflection-history-heading">Reflection History</h3>
+          <p class="reflection-history-empty" id="reflection-history-empty">Your saved reflections will appear here, newest first.</p>
+          <div class="reflection-history-list" id="reflection-history-list"></div>
+        </section>
+
+        <dialog class="reflection-dialog" id="reflection-dialog" aria-labelledby="reflection-dialog-heading">
+          <div class="reflection-dialog-header">
+            <div>
+              <h3 id="reflection-dialog-heading">Daily Reflection</h3>
+              <time id="reflection-dialog-date"></time>
+            </div>
+            <span class="reflection-dialog-mood" id="reflection-dialog-mood"></span>
+          </div>
+          <dl class="reflection-dialog-details" id="reflection-dialog-details"></dl>
+          <div class="reflection-dialog-actions">
+            <button class="reflection-dialog-edit" id="reflection-dialog-edit" type="button">Edit entry</button>
+            <button class="reflection-dialog-delete" id="reflection-dialog-delete" type="button">Delete entry</button>
+            <button class="reflection-dialog-close" id="reflection-dialog-close" type="button">Close</button>
+          </div>
+        </dialog>
+      </section>
     </section>
 
     <section class="app-page" id="calendar-page" aria-labelledby="calendar-heading" hidden>
