@@ -6,12 +6,13 @@
 
 body {
   margin: 0;
-  padding-left: 190px;
+  padding-left: 200px;
   font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
   font-size: 18px;
   line-height: 1.5;
-  color: #171a16;
-  background: #f2ead8;
+  color: #3e342b;
+  background: #d6c1a1;
 }
 
 .sidebar {
@@ -20,45 +21,203 @@ body {
   top: 0;
   bottom: 0;
   left: 0;
-  width: 190px;
+  width: 200px;
   padding: 8px 14px;
-  background: #b5c7aa;
+  background: #7d8264;
 }
 
 .sidebar h1 {
   margin: 0;
   font-size: 1.75rem;
+  font-weight: 400;
+}
+
+.tracker-nav {
+  display: block;
+  margin-top: 14px;
+  padding: 0;
+  color: #171a16;
+  text-decoration: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tracker-nav.is-active {
+  font-weight: 600;
+}
+
+.tracker-nav:focus-visible {
+  outline: 3px solid #49382c;
+  outline-offset: 3px;
 }
 
 main {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 24px 16px;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px;
+  background: #d6c1a1;
+}
+
+#tracker-page {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.1fr);
+  align-items: stretch;
+  gap: 20px;
+  min-height: calc(100vh - 48px);
+}
+
+#tracker-page[hidden],
+#calendar-page[hidden] {
+  display: none;
 }
 
 .water-tracker,
-.exercise-tracker {
+.exercise-tracker,
+.calendar-tracker {
   padding: 24px;
-  background: #fbf7ed;
-  border: 1px solid #d6cbb4;
+  background: #f4ead9;
+  border: 1px solid #c8a987;
   border-radius: 16px;
 }
 
+#tracker-page .water-tracker,
+#tracker-page .exercise-tracker {
+  min-height: calc(100vh - 48px);
+}
+
 .water-tracker h2,
-.exercise-tracker h2 {
+.exercise-tracker h2,
+.calendar-tracker h2 {
   margin: 0;
-  color: #171a16;
+  color: #49382c;
   font-size: 1.5rem;
 }
 
 .water-instructions,
 .exercise-instructions {
   margin: 4px 0 20px;
-  color: #393d36;
+  color: #665749;
 }
 
 .exercise-tracker {
-  margin-top: 20px;
+  margin-top: 0;
+}
+
+.calendar-tracker {
+  width: 100%;
+  min-height: calc(100vh - 48px);
+  margin-top: 0;
+  scroll-margin-top: 20px;
+}
+
+.calendar-header {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  text-align: center;
+}
+
+.calendar-nav-button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #81543e;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.calendar-month {
+  margin: 8px 0 12px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.calendar-weekdays {
+  margin-bottom: 4px;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.calendar-day {
+  min-height: 72px;
+  padding: 6px;
+  color: #49382c;
+  background: #ead9bd;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendar-day.is-outside {
+  color: #9a8b77;
+  background: transparent;
+}
+
+.calendar-day.is-selected {
+  color: #ffffff;
+  background: #a66f50;
+}
+
+.calendar-nav-button:focus-visible,
+.calendar-day:focus-visible,
+.calendar-plan-list button:focus-visible {
+  outline: 3px solid #171a16;
+  outline-offset: 2px;
+}
+
+.calendar-form {
+  margin-top: 16px;
+}
+
+.calendar-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.calendar-plan-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-plan-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #ead9bd;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.calendar-plan-list button {
+  padding: 2px 6px;
+  color: #315b43;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
 }
 
 .exercise-form label {
@@ -76,9 +235,9 @@ main {
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
-  color: #171a16;
-  background: #ffffff;
-  border: 1px solid #78907b;
+  color: #49382c;
+  background: #fffaf2;
+  border: 1px solid #b99570;
   border-radius: 8px;
   font: inherit;
 }
@@ -86,7 +245,7 @@ main {
 .exercise-form button {
   padding: 10px 16px;
   color: #ffffff;
-  background: #315b43;
+  background: #76563f;
   border: 0;
   border-radius: 8px;
   font: inherit;
@@ -115,11 +274,12 @@ main {
 }
 
 .exercise-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  background: #f2ead8;
+  background: #ead9bd;
   border-radius: 8px;
 }
 
@@ -135,21 +295,24 @@ main {
 .exercise-edit-button,
 .exercise-cancel-button {
   display: grid;
-  width: 36px;
-  height: 36px;
   padding: 0;
   place-items: center;
-  color: #315b43;
+  color: #81543e;
   background: transparent;
-  border: 1px solid #78907b;
-  border-radius: 8px;
   font: inherit;
   cursor: pointer;
 }
 
 .exercise-edit-button {
-  flex: 0 0 36px;
-  font-size: 1.3rem;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 1rem;
 }
 
 .exercise-editor {
@@ -163,9 +326,9 @@ main {
   width: 100%;
   min-width: 0;
   padding: 8px 10px;
-  color: #171a16;
-  background: #ffffff;
-  border: 1px solid #78907b;
+  color: #49382c;
+  background: #fffaf2;
+  border: 1px solid #b99570;
   border-radius: 8px;
   font: inherit;
 }
@@ -176,7 +339,6 @@ main {
   gap: 6px;
 }
 
-.exercise-save-button,
 .exercise-delete-button {
   padding: 6px 12px;
   border-radius: 8px;
@@ -184,16 +346,22 @@ main {
   cursor: pointer;
 }
 
-.exercise-save-button {
-  color: #ffffff;
-  background: #315b43;
-  border: 1px solid #315b43;
+.exercise-delete-button {
+  color: #49382c;
+  background: transparent;
+  border: 1px solid #b99570;
 }
 
-.exercise-delete-button {
-  color: #171a16;
-  background: transparent;
-  border: 1px solid #78907b;
+.exercise-cancel-button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 1.25rem;
+}
+
+.exercise-item {
+  padding-right: 28px;
 }
 
 .exercise-item input {
@@ -222,9 +390,9 @@ main {
   height: 46px;
   padding: 8px;
   place-items: center;
-  color: #52705a;
-  background: #f2ead8;
-  border: 1px solid #78907b;
+  color: #7d6a4c;
+  background: #ead9bd;
+  border: 1px solid #b99570;
   border-radius: 10px;
   cursor: pointer;
 }
@@ -239,8 +407,8 @@ main {
 
 .water-drop.is-filled {
   color: #ffffff;
-  background: #315b43;
-  border-color: #315b43;
+  background: #8b5a44;
+  border-color: #8b5a44;
 }
 
 .water-drop.is-filled svg {
@@ -260,11 +428,11 @@ main {
 
 @media (max-width: 600px) {
   body {
-    padding-left: 112px;
+    padding-left: 118px;
   }
 
   .sidebar {
-    width: 112px;
+    width: 118px;
     padding: 8px;
   }
 
@@ -273,12 +441,32 @@ main {
   }
 
   main {
-    padding: 20px 10px;
+    padding: 10px;
+  }
+
+  #tracker-page {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    min-height: calc(100vh - 20px);
+  }
+
+  #tracker-page .water-tracker,
+  #tracker-page .exercise-tracker {
+    min-height: auto;
   }
 
   .water-tracker,
-  .exercise-tracker {
+  .exercise-tracker,
+  .calendar-tracker {
     padding: 16px 10px;
+  }
+
+  .calendar-tracker {
+    min-height: calc(100vh - 20px);
+  }
+
+  .calendar-day {
+    min-height: 54px;
   }
 
   .water-drops {

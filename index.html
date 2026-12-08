@@ -10,10 +10,13 @@
 <body>
   <aside class="sidebar" aria-label="App sidebar">
     <h1>Aether</h1>
+    <button class="tracker-nav" type="button" data-page="tracker">Tracker</button>
+    <button class="tracker-nav" type="button" data-page="calendar">Calendar</button>
   </aside>
 
   <main>
-    <section class="water-tracker" aria-labelledby="water-heading">
+    <section class="app-page" id="tracker-page" aria-label="Tracker page">
+      <section class="water-tracker" aria-labelledby="water-heading">
       <h2 id="water-heading">Water intake</h2>
       <p class="water-instructions">Tap a droplet for each cup of water you drink.</p>
       <div class="water-drops" role="group" aria-label="Water cups">
@@ -46,9 +49,9 @@
         </button>
       </div>
       <p class="water-count" aria-live="polite">0 of 9 cups tracked</p>
-    </section>
+      </section>
 
-    <section class="exercise-tracker" aria-labelledby="exercise-heading">
+      <section class="exercise-tracker" aria-labelledby="exercise-heading">
       <h2 id="exercise-heading">Today's exercise</h2>
       <p class="exercise-instructions">Add exercises you want to do today, then check them off when you're done.</p>
       <form class="exercise-form" id="exercise-form">
@@ -60,6 +63,36 @@
       </form>
       <p class="exercise-empty" id="exercise-empty">No exercises added yet.</p>
       <ul class="exercise-list" id="exercise-list" aria-label="Today's exercises"></ul>
+      </section>
+    </section>
+
+    <section class="app-page" id="calendar-page" aria-labelledby="calendar-heading" hidden>
+      <div class="calendar-tracker">
+      <div class="calendar-header">
+        <button class="calendar-nav-button" id="calendar-prev" type="button" aria-label="Previous month">‹</button>
+        <h2 id="calendar-heading">Calendar</h2>
+        <button class="calendar-nav-button" id="calendar-next" type="button" aria-label="Next month">›</button>
+      </div>
+      <p class="calendar-month" id="calendar-month" aria-live="polite"></p>
+      <div class="calendar-weekdays" aria-hidden="true">
+        <span>Sun</span>
+        <span>Mon</span>
+        <span>Tue</span>
+        <span>Wed</span>
+        <span>Thu</span>
+        <span>Fri</span>
+        <span>Sat</span>
+      </div>
+      <div class="calendar-grid" id="calendar-grid" aria-label="Calendar dates"></div>
+      <form class="calendar-form" id="calendar-form">
+        <label for="calendar-plan">Exercise plan for <span id="calendar-selected-date"></span></label>
+        <div class="exercise-form-row">
+          <input id="calendar-plan" name="calendar-plan" type="text" maxlength="100" placeholder="For example, a 20 minute walk" required>
+          <button type="submit">Add</button>
+        </div>
+      </form>
+      <ul class="calendar-plan-list" id="calendar-plan-list" aria-label="Exercises planned for selected date"></ul>
+      </div>
     </section>
   </main>
 

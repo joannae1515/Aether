@@ -10,10 +10,7 @@ function updateWaterTracker() {
     const isFilled = index < cupsDrunk;
     drop.classList.toggle("is-filled", isFilled);
     drop.setAttribute("aria-pressed", String(isFilled));
-    drop.setAttribute(
-      "aria-label",
-      `Cup ${index + 1}, ${isFilled ? "filled" : "empty"}`
-    );
+    drop.setAttribute("aria-label", `Cup ${index + 1}, ${isFilled ? "filled" : "empty"}`);
   });
 
   waterCount.textContent = `${cupsDrunk} of ${waterDrops.length} cups tracked`;
@@ -44,10 +41,7 @@ const exercises =
     : [];
 
 function saveExercises() {
-  localStorage.setItem(
-    exerciseStorageKey,
-    JSON.stringify({ date: today, exercises })
-  );
+  localStorage.setItem(exerciseStorageKey, JSON.stringify({ date: today, exercises }));
 }
 
 function renderExercises() {
@@ -63,7 +57,6 @@ function renderExercises() {
       const editor = document.createElement("div");
       const editInput = document.createElement("input");
       const actions = document.createElement("div");
-      const saveButton = document.createElement("button");
       const deleteButton = document.createElement("button");
       const cancelButton = document.createElement("button");
 
@@ -76,23 +69,20 @@ function renderExercises() {
       editInputToFocus = editInput;
 
       actions.className = "exercise-edit-actions";
-      saveButton.type = "button";
-      saveButton.className = "exercise-save-button";
-      saveButton.textContent = "Save";
       deleteButton.type = "button";
       deleteButton.className = "exercise-delete-button";
       deleteButton.textContent = "Delete";
       cancelButton.type = "button";
       cancelButton.className = "exercise-cancel-button";
       cancelButton.textContent = "×";
-      cancelButton.setAttribute("aria-label", "Cancel editing");
-      cancelButton.title = "Cancel";
+      cancelButton.setAttribute("aria-label", "Save and close editing");
+      cancelButton.title = "Save";
 
       editInput.addEventListener("input", () => {
         editInput.setCustomValidity("");
       });
 
-      saveButton.addEventListener("click", () => {
+      function saveEdit() {
         const updatedName = editInput.value.trim();
 
         if (!updatedName) {
@@ -105,6 +95,13 @@ function renderExercises() {
         editingIndex = null;
         saveExercises();
         renderExercises();
+      }
+
+      editInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          saveEdit();
+        }
       });
 
       deleteButton.addEventListener("click", () => {
@@ -114,12 +111,8 @@ function renderExercises() {
         renderExercises();
       });
 
-      cancelButton.addEventListener("click", () => {
-        editingIndex = null;
-        renderExercises();
-      });
-
-      actions.append(saveButton, deleteButton, cancelButton);
+      cancelButton.addEventListener("click", saveEdit);
+      actions.append(deleteButton, cancelButton);
       editor.append(editInput, actions);
       item.append(editor);
     } else {
@@ -180,3 +173,155 @@ exerciseForm.addEventListener("submit", (event) => {
 });
 
 renderExercises();
+
+const calendarGrid = document.querySelector("#calendar-grid");
+const calendarMonth = document.querySelector("#calendar-month");
+const calendarSelectedDate = document.querySelector("#calendar-selected-date");
+const calendarForm = document.querySelector("#calendar-form");
+const calendarPlanInput = document.querySelector("#calendar-plan");
+const calendarPlanList = document.querySelector("#calendar-plan-list");
+const calendarStorageKey = "health-tracker-calendar-plans";
+let calendarDate = new Date();
+let selectedCalendarDate = today;
+
+function dateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function getCalendarPlans() {
+  const savedPlans = JSON.parse(localStorage.getItem(calendarStorageKey) || "{}");
+  return savedPlans && typeof savedPlans === "object" ? savedPlans : {};
+}
+
+function saveCalendarPlans(plans) {
+  localStorage.setItem(calendarStorageKey, JSON.stringify(plans));
+}
+
+function renderCalendarPlans() {
+  const plans = getCalendarPlans();
+  const datePlans = Array.isArray(plans[selectedCalendarDate]) ? plans[selectedCalendarDate] : [];
+
+  calendarSelectedDate.textContent = selectedCalendarDate;
+  calendarPlanList.replaceChildren();
+
+  datePlans.forEach((plan, index) => {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    const removeButton = document.createElement("button");
+
+    name.textContent = plan;
+    removeButton.type = "button";
+    removeButton.textContent = "×";
+    removeButton.setAttribute("aria-label", `Remove ${plan}`);
+    removeButton.addEventListener("click", () => {
+      datePlans.splice(index, 1);
+      if (datePlans.length === 0) {
+        delete plans[selectedCalendarDate];
+      } else {
+        plans[selectedCalendarDate] = datePlans;
+      }
+      saveCalendarPlans(plans);
+      renderCalendarPlans();
+    });
+
+    item.append(name, removeButton);
+    calendarPlanList.append(item);
+  });
+}
+
+function renderCalendar() {
+  const year = calendarDate.getFullYear();
+  const month = calendarDate.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const gridStart = new Date(year, month, 1 - firstDay.getDay());
+
+  calendarMonth.textContent = calendarDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  calendarGrid.replaceChildren();
+
+  for (let index = 0; index < 42; index += 1) {
+    const date = new Date(gridStart);
+    date.setDate(gridStart.getDate() + index);
+    const key = dateKey(date);
+    const dayButton = document.createElement("button");
+
+    dayButton.type = "button";
+    dayButton.className = "calendar-day";
+    dayButton.textContent = String(date.getDate());
+    dayButton.setAttribute("aria-label", date.toLocaleDateString(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    }));
+    dayButton.classList.toggle("is-outside", date.getMonth() !== month);
+    dayButton.classList.toggle("is-selected", key === selectedCalendarDate);
+    dayButton.addEventListener("click", () => {
+      selectedCalendarDate = key;
+      renderCalendar();
+      renderCalendarPlans();
+    });
+
+    calendarGrid.append(dayButton);
+  }
+
+  renderCalendarPlans();
+}
+
+document.querySelector("#calendar-prev").addEventListener("click", () => {
+  calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1);
+  renderCalendar();
+});
+
+document.querySelector("#calendar-next").addEventListener("click", () => {
+  calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1);
+  renderCalendar();
+});
+
+calendarForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const plan = calendarPlanInput.value.trim();
+
+  if (!plan) {
+    calendarPlanInput.setCustomValidity("Please enter an exercise plan.");
+    calendarPlanInput.reportValidity();
+    return;
+  }
+
+  const plans = getCalendarPlans();
+  const datePlans = Array.isArray(plans[selectedCalendarDate]) ? plans[selectedCalendarDate] : [];
+  datePlans.push(plan);
+  plans[selectedCalendarDate] = datePlans;
+  saveCalendarPlans(plans);
+  calendarPlanInput.value = "";
+  renderCalendarPlans();
+});
+
+calendarPlanInput.addEventListener("input", () => {
+  calendarPlanInput.setCustomValidity("");
+});
+
+const trackerPage = document.querySelector("#tracker-page");
+const calendarPage = document.querySelector("#calendar-page");
+const pageButtons = document.querySelectorAll("[data-page]");
+
+function showPage(pageName) {
+  trackerPage.hidden = pageName !== "tracker";
+  calendarPage.hidden = pageName !== "calendar";
+
+  pageButtons.forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.page === pageName);
+  });
+
+  if (pageName === "calendar") {
+    renderCalendar();
+  }
+}
+
+pageButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    showPage(button.dataset.page);
+  });
+});
+
+renderCalendar();
+showPage("tracker");
