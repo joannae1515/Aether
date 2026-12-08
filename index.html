@@ -9,13 +9,24 @@
 </head>
 <body>
   <aside class="sidebar" aria-label="App sidebar">
-    <h1>Aether</h1>
-    <button class="tracker-nav" type="button" data-page="tracker">Tracker</button>
-    <button class="tracker-nav" type="button" data-page="calendar">Calendar</button>
+    <h1><button class="brand-link" type="button" data-page="home" aria-label="Aether home">Aether</button></h1>
+    <nav class="sidebar-navigation" aria-label="Main navigation">
+      <button class="tracker-nav" type="button" data-page="home">Home</button>
+      <button class="tracker-nav" type="button" data-page="tracker">Health tracker</button>
+      <button class="tracker-nav" type="button" data-page="calendar">Calendar</button>
+      <button class="tracker-nav" type="button" data-page="exercise-library">Exercise Library</button>
+      <button class="tracker-nav" type="button" data-page="rewards">Rewards</button>
+      <button class="tracker-nav" type="button" data-page="settings">Settings</button>
+    </nav>
   </aside>
 
   <main>
-    <section class="app-page" id="tracker-page" aria-label="Tracker page">
+    <section class="app-page" id="home-page" aria-label="Home page"></section>
+
+    <section class="app-page" id="tracker-page" aria-labelledby="health-tracker-heading" hidden>
+      <div class="page-header">
+        <h2 id="health-tracker-heading">Health tracker</h2>
+      </div>
       <section class="water-tracker" aria-labelledby="water-heading">
       <h2 id="water-heading">Water intake</h2>
       <p class="water-instructions">Tap a droplet for each cup of water you drink.</p>
@@ -92,6 +103,179 @@
         </div>
       </form>
       <ul class="calendar-plan-list" id="calendar-plan-list" aria-label="Exercises planned for selected date"></ul>
+      </div>
+    </section>
+
+    <section class="app-page exercise-library-page" id="exercise-library-page" aria-labelledby="exercise-library-title" hidden>
+      <div class="library-shell">
+        <header class="library-header">
+          <p class="personalization-eyebrow">MOVE AT YOUR OWN PACE</p>
+          <h2 id="exercise-library-title">Exercise Library</h2>
+          <p>Explore friendly movement ideas and choose what feels right for you.</p>
+        </header>
+
+        <div id="library-category-view">
+          <h3 class="library-section-title">Choose a category</h3>
+          <div class="library-category-grid" id="library-category-grid"></div>
+        </div>
+
+        <section id="library-exercise-view" aria-live="polite" hidden>
+          <button class="library-back" id="library-back" type="button">‹ Back</button>
+          <header class="library-category-header">
+            <h3 id="library-category-title"></h3>
+            <p id="library-category-description"></p>
+          </header>
+          <div class="library-exercise-grid" id="library-exercise-grid"></div>
+        </section>
+
+        <aside class="library-safety-note">
+          These are general movement ideas, not medical advice or a fitness assessment. Try only what feels comfortable, take breaks, and stop if something hurts. Ask a trusted adult if you are unsure.
+        </aside>
+      </div>
+    </section>
+
+    <section class="app-page rewards-page" id="rewards-page" aria-labelledby="rewards-heading" hidden>
+      <header class="rewards-header">
+        <p class="personalization-eyebrow">YOUR WELLNESS MILESTONES</p>
+        <h2 id="rewards-heading">Your Collection</h2>
+        <p>Collect little reminders of the progress you make, one step at a time.</p>
+      </header>
+
+      <section class="rewards-section" aria-labelledby="unlocked-heading">
+        <div class="rewards-section-heading">
+          <h3 id="unlocked-heading">Unlocked</h3>
+          <span>0 collected</span>
+        </div>
+        <div class="rewards-empty">
+          <span class="rewards-empty-mark" aria-hidden="true">✦</span>
+          <p>No rewards earned yet. Your collection will grow here as you reach milestones.</p>
+        </div>
+      </section>
+
+      <section class="rewards-section" aria-labelledby="locked-heading">
+        <div class="rewards-section-heading">
+          <h3 id="locked-heading">Locked collectibles</h3>
+          <span>Coming up</span>
+        </div>
+        <div class="collectible-grid">
+          <article class="collectible-card collectible-winter">
+            <div class="collectible-art" aria-hidden="true"><span>❄</span></div>
+            <div class="collectible-info">
+              <span class="collectible-edition">WINTER EDITION</span>
+              <h4>Frosty Finds</h4>
+              <p>A little seasonal sparkle.</p>
+              <span class="collectible-status"><span aria-hidden="true">⌑</span> Locked</span>
+            </div>
+          </article>
+          <article class="collectible-card collectible-animal">
+            <div class="collectible-art" aria-hidden="true"><span>🐾</span></div>
+            <div class="collectible-info">
+              <span class="collectible-edition">ANIMAL EDITION</span>
+              <h4>Kindred Paws</h4>
+              <p>Friendly faces to find.</p>
+              <span class="collectible-status"><span aria-hidden="true">⌑</span> Locked</span>
+            </div>
+          </article>
+          <article class="collectible-card collectible-flower">
+            <div class="collectible-art" aria-hidden="true"><span>✿</span></div>
+            <div class="collectible-info">
+              <span class="collectible-edition">FLOWER EDITION</span>
+              <h4>Quiet Blooms</h4>
+              <p>Small moments of growth.</p>
+              <span class="collectible-status"><span aria-hidden="true">⌑</span> Locked</span>
+            </div>
+          </article>
+          <article class="collectible-card collectible-space">
+            <div class="collectible-art" aria-hidden="true"><span>✦</span></div>
+            <div class="collectible-info">
+              <span class="collectible-edition">SPACE EDITION</span>
+              <h4>Little Orbit</h4>
+              <p>A calm trip among the stars.</p>
+              <span class="collectible-status"><span aria-hidden="true">⌑</span> Locked</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <section class="app-page" id="settings-page" aria-labelledby="settings-heading" hidden>
+      <div class="settings-card">
+        <p class="personalization-eyebrow">APP SETTINGS</p>
+        <h2 id="settings-heading">Settings</h2>
+        <button class="settings-option" type="button" data-page="personalization">
+          <span>
+            <strong>Personalisation</strong>
+            <span>View and update your preferences</span>
+          </span>
+          <span class="settings-option-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="settings-option" type="button" data-page="color-mode">
+          <span>
+            <strong>Color mode</strong>
+            <span>Choose light or dark colors</span>
+          </span>
+          <span class="settings-option-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="app-page" id="color-mode-page" aria-labelledby="color-mode-heading" hidden>
+      <div class="settings-card">
+        <p class="personalization-eyebrow">DISPLAY</p>
+        <h2 id="color-mode-heading">Color mode</h2>
+        <p class="personalization-intro">Choose the colors that feel comfortable for you.</p>
+        <div class="color-mode-options" role="radiogroup" aria-label="Color mode">
+          <label class="color-mode-choice" for="color-mode-light">
+            <input id="color-mode-light" type="radio" name="color-mode" value="light">
+            <span>
+              <strong>Light mode</strong>
+              <span>Warm ivory and Deep Sage</span>
+            </span>
+          </label>
+          <label class="color-mode-choice" for="color-mode-dark">
+            <input id="color-mode-dark" type="radio" name="color-mode" value="dark">
+            <span>
+              <strong>Dark mode</strong>
+              <span>Soft dark backgrounds with calm green accents</span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-page" id="personalization-page" aria-labelledby="personalization-heading" hidden>
+      <div class="personalization-card">
+        <button class="page-back" type="button" data-back>‹ Back</button>
+        <p class="personalization-eyebrow">YOUR WELLNESS PROFILE</p>
+        <h2 id="personalization-heading">Personalisation</h2>
+        <p class="personalization-intro">A few preferences can help make your wellness experience feel more like you.</p>
+
+        <div id="personalization-wizard">
+          <div class="personalization-progress">
+            <div class="personalization-progress-label">
+              <span id="personalization-step-label">Question 1 of 5</span>
+              <span id="personalization-step-title"></span>
+            </div>
+            <progress id="personalization-progress" value="1" max="5" aria-label="Personalization progress"></progress>
+          </div>
+
+          <section id="personalization-question" aria-live="polite"></section>
+
+          <p class="personalization-privacy">Your answers stay saved on this device. We never ask for weight, height, or calorie goals.</p>
+
+          <div class="personalization-actions">
+            <button class="personalization-back" id="personalization-back" type="button">Back</button>
+            <button class="personalization-skip" id="personalization-skip" type="button">Skip</button>
+            <button class="personalization-continue" id="personalization-continue" type="button">Continue</button>
+          </div>
+        </div>
+
+        <div class="personalization-complete" id="personalization-complete" role="status" hidden>
+          <h3>Your preferences are saved</h3>
+          <p>You can update them any time from Settings.</p>
+          <ul class="personalization-summary" id="personalization-summary"></ul>
+          <button class="personalization-continue" id="personalization-edit" type="button">Edit preferences</button>
+        </div>
       </div>
     </section>
   </main>
