@@ -26,6 +26,10 @@
     <section class="app-page" id="tracker-page" aria-labelledby="health-tracker-heading" hidden>
       <div class="page-header">
         <h2 id="health-tracker-heading">Health tracker</h2>
+        <div class="checkin-date-picker">
+          <label for="checkin-date">Check-ins for</label>
+          <input id="checkin-date" type="date">
+        </div>
       </div>
       <section class="water-tracker" aria-labelledby="water-heading">
       <h2 id="water-heading">Water intake</h2>
@@ -62,64 +66,102 @@
       <p class="water-count" aria-live="polite">0 of 9 cups tracked</p>
       </section>
 
-      <section class="exercise-tracker" aria-labelledby="exercise-heading">
-      <h2 id="exercise-heading">Today's exercise</h2>
-      <p class="exercise-instructions">Add exercises you want to do today, then check them off when you're done.</p>
-      <form class="exercise-form" id="exercise-form">
-        <label for="exercise-input">Exercise</label>
-        <div class="exercise-form-row">
-          <input id="exercise-input" name="exercise" type="text" maxlength="100" placeholder="For example, take a walk" required>
-          <button type="submit">Add</button>
-        </div>
-      </form>
-      <p class="exercise-empty" id="exercise-empty">No exercises added yet.</p>
-      <ul class="exercise-list" id="exercise-list" aria-label="Today's exercises"></ul>
-      </section>
+        <section class="checkin-card mood-tracker" aria-labelledby="mood-heading">
+          <h2 id="mood-heading">Mood Tracker</h2>
+          <p class="checkin-intro">Choose the mood that fits today, if you like.</p>
+          <form id="mood-form" class="checkin-form">
+            <fieldset class="mood-options">
+              <legend class="visually-hidden">Choose a mood</legend>
+              <label class="mood-option"><input type="radio" name="daily-mood" value="Great"><span>Great</span></label>
+              <label class="mood-option"><input type="radio" name="daily-mood" value="Good"><span>Good</span></label>
+              <label class="mood-option"><input type="radio" name="daily-mood" value="Okay"><span>Okay</span></label>
+              <label class="mood-option"><input type="radio" name="daily-mood" value="Low"><span>Low</span></label>
+              <label class="mood-option"><input type="radio" name="daily-mood" value="Tough"><span>Tough</span></label>
+            </fieldset>
+            <div class="checkin-actions">
+              <button class="checkin-save-button" type="submit">Save mood</button>
+              <button class="checkin-delete-button" id="mood-delete" type="button" hidden>Delete entry</button>
+            </div>
+            <p class="checkin-status" id="mood-status" role="status" aria-live="polite"></p>
+          </form>
+          <details class="checkin-history">
+            <summary>Previous moods</summary>
+            <p class="checkin-history-empty" id="mood-history-empty">No mood entries yet.</p>
+            <ul id="mood-history" class="checkin-history-list"></ul>
+          </details>
+        </section>
+
+        <section class="checkin-card sleep-tracker" aria-labelledby="sleep-heading">
+          <h2 id="sleep-heading">Sleep Check-in</h2>
+          <p class="checkin-intro">Add an estimate, if you want to.</p>
+          <form id="sleep-form" class="checkin-form">
+            <label for="sleep-duration">Approximate sleep duration (hours)</label>
+            <input id="sleep-duration" name="duration" type="number" min="0" max="24" step="0.5" placeholder="For example, 8">
+            <fieldset class="rested-options">
+              <legend>How rested do you feel?</legend>
+              <label><input type="radio" name="rested" value="1"><span>Not rested</span></label>
+              <label><input type="radio" name="rested" value="2"><span>A little</span></label>
+              <label><input type="radio" name="rested" value="3"><span>Somewhat</span></label>
+              <label><input type="radio" name="rested" value="4"><span>Well rested</span></label>
+              <label><input type="radio" name="rested" value="5"><span>Very rested</span></label>
+            </fieldset>
+            <div class="checkin-actions">
+              <button class="checkin-save-button" type="submit">Save sleep check-in</button>
+              <button class="checkin-delete-button" id="sleep-delete" type="button" hidden>Delete entry</button>
+            </div>
+            <p class="checkin-status" id="sleep-status" role="status" aria-live="polite"></p>
+          </form>
+          <details class="checkin-history">
+            <summary>Previous sleep check-ins</summary>
+            <p class="checkin-history-empty" id="sleep-history-empty">No sleep check-ins yet.</p>
+            <ul id="sleep-history" class="checkin-history-list"></ul>
+          </details>
+        </section>
+
+        <section class="checkin-card gratitude-tracker" aria-labelledby="gratitude-heading">
+          <h2 id="gratitude-heading">Gratitude Corner</h2>
+          <p class="checkin-intro">Write one thing you feel grateful for, if something comes to mind.</p>
+          <form id="gratitude-form" class="checkin-form">
+            <label for="gratitude-note">Today I'm grateful for</label>
+            <textarea id="gratitude-note" name="gratitude" maxlength="1000" rows="3" placeholder="It can be something big or small."></textarea>
+            <div class="checkin-actions">
+              <button class="checkin-save-button" type="submit">Save gratitude</button>
+              <button class="checkin-delete-button" id="gratitude-delete" type="button" hidden>Delete entry</button>
+            </div>
+            <p class="checkin-status" id="gratitude-status" role="status" aria-live="polite"></p>
+          </form>
+          <details class="checkin-history">
+            <summary>Previous gratitude notes</summary>
+            <p class="checkin-history-empty" id="gratitude-history-empty">No gratitude notes yet.</p>
+            <ul id="gratitude-history" class="checkin-history-list"></ul>
+          </details>
+        </section>
+
+        <section class="checkin-card activity-summary" aria-labelledby="activity-summary-heading">
+          <h2 id="activity-summary-heading">Activity Summary</h2>
+          <p class="checkin-intro">From your Calendar for this date.</p>
+          <p class="activity-summary-empty" id="activity-summary-empty">No activities are scheduled for this date.</p>
+          <ul id="activity-summary-list" class="activity-summary-list" aria-label="Scheduled and completed calendar activities"></ul>
+        </section>
 
       <section class="daily-reflection-tracker" aria-labelledby="reflection-heading">
         <h2 id="reflection-heading">Daily Reflection</h2>
-        <p class="reflection-intro">Take a moment to notice how your day went. Your answers stay saved on this device.</p>
+        <p class="reflection-intro">Write as much or as little as you like. Your entries stay saved on this device.</p>
 
         <form class="reflection-form" id="reflection-form">
           <p class="reflection-date-line">Reflection date: <time id="reflection-date"></time></p>
 
-          <fieldset class="reflection-mood-field">
-            <legend>How are you feeling today?</legend>
-            <div class="reflection-mood-options">
-              <label class="reflection-mood-option">
-                <input type="radio" name="reflection-mood" value="Great" required>
-                <span>Great</span>
-              </label>
-              <label class="reflection-mood-option">
-                <input type="radio" name="reflection-mood" value="Good">
-                <span>Good</span>
-              </label>
-              <label class="reflection-mood-option">
-                <input type="radio" name="reflection-mood" value="Okay">
-                <span>Okay</span>
-              </label>
-              <label class="reflection-mood-option">
-                <input type="radio" name="reflection-mood" value="Low">
-                <span>Low</span>
-              </label>
-              <label class="reflection-mood-option">
-                <input type="radio" name="reflection-mood" value="Tough">
-                <span>Tough</span>
-              </label>
-            </div>
-          </fieldset>
-
           <div class="reflection-text-question">
-            <label for="reflection-energy">How was your energy today?</label>
-            <textarea id="reflection-energy" name="energy" maxlength="240" rows="2" placeholder="For example, what gave you energy or felt tiring?"></textarea>
+            <label for="reflection-energy">What stood out to you today, and how did it make you feel?</label>
+            <textarea id="reflection-energy" name="energy" maxlength="1000" rows="3" placeholder="Write about anything that feels important to you."></textarea>
           </div>
           <div class="reflection-text-question">
-            <label for="reflection-experience">What is one thing you noticed or enjoyed today?</label>
-            <textarea id="reflection-experience" name="experience" maxlength="300" rows="2" placeholder="A small moment is worth writing down."></textarea>
+            <label for="reflection-experience">What did you learn about yourself or something you care about?</label>
+            <textarea id="reflection-experience" name="experience" maxlength="1000" rows="3" placeholder="There’s no right or wrong answer."></textarea>
           </div>
           <div class="reflection-text-question">
-            <label for="reflection-goal">What is one small goal or kind thing for tomorrow?</label>
-            <textarea id="reflection-goal" name="goal" maxlength="240" rows="2" placeholder="Keep it simple and make it your own."></textarea>
+            <label for="reflection-goal">What would you like to explore, try, or give yourself tomorrow?</label>
+            <textarea id="reflection-goal" name="goal" maxlength="1000" rows="3" placeholder="You can leave this blank if nothing comes to mind."></textarea>
           </div>
 
           <div class="reflection-form-actions">
@@ -154,31 +196,114 @@
     </section>
 
     <section class="app-page" id="calendar-page" aria-labelledby="calendar-heading" hidden>
-      <div class="calendar-tracker">
-      <div class="calendar-header">
-        <button class="calendar-nav-button" id="calendar-prev" type="button" aria-label="Previous month">‹</button>
-        <h2 id="calendar-heading">Calendar</h2>
-        <button class="calendar-nav-button" id="calendar-next" type="button" aria-label="Next month">›</button>
-      </div>
-      <p class="calendar-month" id="calendar-month" aria-live="polite"></p>
-      <div class="calendar-weekdays" aria-hidden="true">
-        <span>Sun</span>
-        <span>Mon</span>
-        <span>Tue</span>
-        <span>Wed</span>
-        <span>Thu</span>
-        <span>Fri</span>
-        <span>Sat</span>
-      </div>
-      <div class="calendar-grid" id="calendar-grid" aria-label="Calendar dates"></div>
-      <form class="calendar-form" id="calendar-form">
-        <label for="calendar-plan">Exercise plan for <span id="calendar-selected-date"></span></label>
-        <div class="exercise-form-row">
-          <input id="calendar-plan" name="calendar-plan" type="text" maxlength="100" placeholder="For example, a 20 minute walk" required>
-          <button type="submit">Add</button>
-        </div>
-      </form>
-      <ul class="calendar-plan-list" id="calendar-plan-list" aria-label="Exercises planned for selected date"></ul>
+      <div class="calendar-layout" id="calendar-layout">
+        <section class="calendar-tracker" aria-labelledby="calendar-heading">
+          <div class="calendar-header">
+            <button class="calendar-nav-button" id="calendar-prev" type="button" aria-label="Previous month">‹</button>
+            <h2 id="calendar-heading">Calendar</h2>
+            <button class="calendar-nav-button" id="calendar-next" type="button" aria-label="Next month">›</button>
+          </div>
+          <p class="calendar-month" id="calendar-month" aria-live="polite"></p>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Sun</span>
+            <span>Mon</span>
+            <span>Tue</span>
+            <span>Wed</span>
+            <span>Thu</span>
+            <span>Fri</span>
+            <span>Sat</span>
+          </div>
+          <div class="calendar-grid" id="calendar-grid" aria-label="Calendar dates"></div>
+        </section>
+
+        <aside class="daily-planner" id="daily-planner" aria-labelledby="daily-planner-heading" hidden>
+          <header class="daily-planner-header">
+            <div>
+              <p class="personalization-eyebrow">YOUR PLAN</p>
+              <h2 id="daily-planner-heading" tabindex="-1">Daily Planner</h2>
+              <p class="daily-planner-date" id="daily-planner-date"></p>
+            </div>
+            <button class="planner-close-button" id="planner-close" type="button" aria-label="Close daily planner">×</button>
+          </header>
+
+          <section class="planner-section" aria-labelledby="planner-exercises-heading">
+            <h3 id="planner-exercises-heading">Exercise Schedule</h3>
+            <form class="planner-form" id="planner-exercise-form">
+              <label for="planner-exercise-select">Choose from the Exercise Library</label>
+              <select id="planner-exercise-select" name="library-exercise" required>
+                <option value="">Choose an exercise</option>
+                <option value="custom">Add a custom exercise</option>
+              </select>
+
+              <div id="planner-custom-exercise-fields" hidden>
+                <label for="planner-custom-exercise">Custom exercise name</label>
+                <input id="planner-custom-exercise" name="custom-exercise" type="text" maxlength="100" placeholder="For example, take a walk" disabled>
+                <label for="planner-custom-exercise-type">Track this exercise by</label>
+                <select id="planner-custom-exercise-type" name="custom-exercise-type" disabled>
+                  <option value="repetitions">Sets and repetitions</option>
+                  <option value="duration">Duration</option>
+                </select>
+              </div>
+
+              <div class="planner-field-pair" id="planner-repetition-fields">
+                <div>
+                  <label for="planner-sets">Sets</label>
+                  <input id="planner-sets" name="sets" type="number" min="1" max="99" placeholder="For example, 2" required>
+                </div>
+                <div>
+                  <label for="planner-repetitions">Repetitions per set</label>
+                  <input id="planner-repetitions" name="repetitions" type="number" min="1" max="999" placeholder="For example, 8" required>
+                </div>
+              </div>
+
+              <div class="planner-field-pair" id="planner-duration-fields" hidden>
+                <div>
+                  <label for="planner-duration">Duration</label>
+                  <input id="planner-duration" name="duration" type="number" min="1" max="999" placeholder="For example, 10" disabled required>
+                </div>
+                <div>
+                  <label for="planner-duration-unit">Unit</label>
+                  <select id="planner-duration-unit" name="duration-unit" disabled>
+                    <option value="minutes">Minutes</option>
+                    <option value="seconds">Seconds</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="planner-form-actions">
+                <button class="planner-submit-button" id="planner-exercise-submit" type="submit">Add exercise</button>
+                <button class="planner-cancel-button" id="planner-exercise-cancel" type="button" hidden>Cancel editing</button>
+              </div>
+            </form>
+            <p class="planner-empty" id="planner-exercise-empty">No exercises planned yet.</p>
+            <ul class="planner-entry-list" id="planner-exercise-list" aria-label="Exercises planned for this date"></ul>
+          </section>
+
+          <section class="planner-section" aria-labelledby="planner-activities-heading">
+            <h3 id="planner-activities-heading">Other Activities</h3>
+            <form class="planner-form" id="planner-activity-form">
+              <label for="planner-activity-name">Activity</label>
+              <input id="planner-activity-name" name="activity" type="text" maxlength="100" placeholder="For example, read a book" required>
+              <label for="planner-activity-time">Time</label>
+              <input id="planner-activity-time" name="time" type="time" required>
+              <label for="planner-activity-description">Description</label>
+              <textarea id="planner-activity-description" name="description" rows="2" maxlength="240" placeholder="Add a little more detail"></textarea>
+              <div class="planner-form-actions">
+                <button class="planner-submit-button" id="planner-activity-submit" type="submit">Add activity</button>
+                <button class="planner-cancel-button" id="planner-activity-cancel" type="button" hidden>Cancel editing</button>
+              </div>
+            </form>
+            <p class="planner-empty" id="planner-activity-empty">No activities planned yet.</p>
+            <ul class="planner-entry-list" id="planner-activity-list" aria-label="Activities planned for this date"></ul>
+          </section>
+
+          <section class="planner-section" aria-labelledby="planner-notes-heading">
+            <h3 id="planner-notes-heading">Daily Notes</h3>
+            <label class="planner-notes-label" for="planner-notes">Reminders and plans</label>
+            <textarea id="planner-notes" class="planner-notes" rows="5" maxlength="2000" placeholder="Write a reminder or plan for this day"></textarea>
+            <p class="planner-save-status" id="planner-save-status" role="status" aria-live="polite"></p>
+          </section>
+        </aside>
       </div>
     </section>
 
@@ -214,63 +339,28 @@
       <header class="rewards-header">
         <p class="personalization-eyebrow">YOUR WELLNESS MILESTONES</p>
         <h2 id="rewards-heading">Your Collection</h2>
-        <p>Collect little reminders of the progress you make, one step at a time.</p>
+        <p>Collect little reminders of the progress you make, one step at a time. Each pack costs 20 points to open.</p>
+        <div class="rewards-points" aria-live="polite">
+          <span class="rewards-points-mark" aria-hidden="true">✦</span>
+          <span><strong id="rewards-points-total">0</strong> points</span>
+        </div>
       </header>
 
       <section class="rewards-section" aria-labelledby="unlocked-heading">
         <div class="rewards-section-heading">
-          <h3 id="unlocked-heading">Unlocked</h3>
-          <span>0 collected</span>
+          <h3 id="unlocked-heading">Choose a pack</h3>
+          <span id="rewards-total-progress">0 of 20 collected</span>
         </div>
-        <div class="rewards-empty">
-          <span class="rewards-empty-mark" aria-hidden="true">✦</span>
-          <p>No rewards earned yet. Your collection will grow here as you reach milestones.</p>
-        </div>
+        <div class="rewards-pack-grid" id="rewards-pack-grid"></div>
+        <p class="rewards-status" id="rewards-status" role="status" aria-live="polite"></p>
       </section>
 
-      <section class="rewards-section" aria-labelledby="locked-heading">
+      <section class="rewards-section" aria-labelledby="collection-heading">
         <div class="rewards-section-heading">
-          <h3 id="locked-heading">Locked collectibles</h3>
-          <span>Coming up</span>
+          <h3 id="collection-heading">Collectibles</h3>
+          <span>Locked until collected</span>
         </div>
-        <div class="collectible-grid">
-          <article class="collectible-card collectible-winter">
-            <div class="collectible-art" aria-hidden="true"><span>❄</span></div>
-            <div class="collectible-info">
-              <span class="collectible-edition">WINTER EDITION</span>
-              <h4>Frosty Finds</h4>
-              <p>A little seasonal sparkle.</p>
-              <span class="collectible-status"><span aria-hidden="true">⌑</span> Locked</span>
-            </div>
-          </article>
-          <article class="collectible-card collectible-animal">
-            <div class="collectible-art" aria-hidden="true"><span>🐾</span></div>
-            <div class="collectible-info">
-              <span class="collectible-edition">ANIMAL EDITION</span>
-              <h4>Kindred Paws</h4>
-              <p>Friendly faces to find.</p>
-              <span class="collectible-status"><span aria-hidden="true">⌑</span> Locked</span>
-            </div>
-          </article>
-          <article class="collectible-card collectible-flower">
-            <div class="collectible-art" aria-hidden="true"><span>✿</span></div>
-            <div class="collectible-info">
-              <span class="collectible-edition">FLOWER EDITION</span>
-              <h4>Quiet Blooms</h4>
-              <p>Small moments of growth.</p>
-              <span class="collectible-status"><span aria-hidden="true">⌑</span> Locked</span>
-            </div>
-          </article>
-          <article class="collectible-card collectible-space">
-            <div class="collectible-art" aria-hidden="true"><span>✦</span></div>
-            <div class="collectible-info">
-              <span class="collectible-edition">SPACE EDITION</span>
-              <h4>Little Orbit</h4>
-              <p>A calm trip among the stars.</p>
-              <span class="collectible-status"><span aria-hidden="true">⌑</span> Locked</span>
-            </div>
-          </article>
-        </div>
+        <div class="collectible-grid" id="collectible-grid"></div>
       </section>
     </section>
 

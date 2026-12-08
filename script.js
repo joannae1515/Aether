@@ -1,6 +1,256 @@
 const colorModeStorageKey = "aether-color-mode";
 const savedColorMode = localStorage.getItem(colorModeStorageKey) === "dark" ? "dark" : "light";
 document.body.dataset.colorMode = savedColorMode;
+const now = new Date();
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+const rewardStorageKey = "aether-rewards";
+const rewardsPackCost = 20;
+const plannerRewardDailyLimit = 20;
+const collectiblePacks = [
+  {
+    id: "winter",
+    name: "Frosty Finds",
+    edition: "WINTER EDITION",
+    description: "A little seasonal sparkle.",
+    symbol: "❄",
+    items: [
+      { id: "snowflake", name: "Snowflake", symbol: "❄" },
+      { id: "mittens", name: "Cozy Mittens", symbol: "♧" },
+      { id: "snow-person", name: "Snow Person", symbol: "☃" },
+      { id: "pine-tree", name: "Pine Tree", symbol: "♠" },
+      { id: "warm-cocoa", name: "Warm Cocoa", symbol: "☕" }
+    ]
+  },
+  {
+    id: "animal",
+    name: "Kindred Paws",
+    edition: "ANIMAL EDITION",
+    description: "Friendly faces to find.",
+    symbol: "🐾",
+    items: [
+      { id: "fox", name: "Curious Fox", symbol: "🦊" },
+      { id: "owl", name: "Night Owl", symbol: "🦉" },
+      { id: "rabbit", name: "Meadow Rabbit", symbol: "🐇" },
+      { id: "turtle", name: "Little Turtle", symbol: "🐢" },
+      { id: "cat", name: "Cozy Cat", symbol: "🐈" }
+    ]
+  },
+  {
+    id: "flower",
+    name: "Quiet Blooms",
+    edition: "FLOWER EDITION",
+    description: "Small moments of growth.",
+    symbol: "✿",
+    items: [
+      { id: "daisy", name: "Sunny Daisy", symbol: "🌼" },
+      { id: "sunflower", name: "Sunflower", symbol: "🌻" },
+      { id: "tulip", name: "Spring Tulip", symbol: "🌷" },
+      { id: "blossom", name: "Soft Blossom", symbol: "🌸" },
+      { id: "four-leaf-clover", name: "Lucky Clover", symbol: "☘" }
+    ]
+  },
+  {
+    id: "space",
+    name: "Little Orbit",
+    edition: "SPACE EDITION",
+    description: "A calm trip among the stars.",
+    symbol: "✦",
+    items: [
+      { id: "crescent-moon", name: "Crescent Moon", symbol: "🌙" },
+      { id: "ringed-planet", name: "Ringed Planet", symbol: "🪐" },
+      { id: "shooting-star", name: "Shooting Star", symbol: "🌠" },
+      { id: "comet", name: "Little Comet", symbol: "☄" },
+      { id: "blue-earth", name: "Blue Earth", symbol: "🌎" }
+    ]
+  }
+];
+
+function createEmptyRewardData() {
+  return {
+    points: 0,
+    awarded: {},
+    plannerPointsByDate: {},
+    collection: Object.fromEntries(collectiblePacks.map((pack) => [pack.id, []]))
+  };
+}
+
+function loadRewardData() {
+  const saved = JSON.parse(localStorage.getItem(rewardStorageKey) || "null");
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+    return createEmptyRewardData();
+  }
+
+  const rewardData = createEmptyRewardData();
+  rewardData.points = Number.isFinite(saved.points) && saved.points >= 0 ? Math.floor(saved.points) : 0;
+  rewardData.awarded = saved.awarded && typeof saved.awarded === "object" && !Array.isArray(saved.awarded)
+    ? saved.awarded
+    : {};
+  rewardData.plannerPointsByDate = saved.plannerPointsByDate &&
+    typeof saved.plannerPointsByDate === "object" &&
+    !Array.isArray(saved.plannerPointsByDate)
+    ? saved.plannerPointsByDate
+    : {};
+
+  collectiblePacks.forEach((pack) => {
+    const savedItems = saved.collection?.[pack.id];
+    if (Array.isArray(savedItems)) {
+      rewardData.collection[pack.id] = savedItems.filter((itemId) =>
+        pack.items.some((item) => item.id === itemId)
+      );
+    }
+  });
+  return rewardData;
+}
+
+let rewardData = loadRewardData();
+
+function saveRewardData() {
+  localStorage.setItem(rewardStorageKey, JSON.stringify(rewardData));
+}
+
+function awardPointsOnce(eventKey, points, date, isPlannerReward = false) {
+  if (Object.hasOwn(rewardData.awarded, eventKey)) {
+    return false;
+  }
+
+  rewardData.awarded[eventKey] = true;
+  if (isPlannerReward) {
+    const pointsAwardedToday = Number(rewardData.plannerPointsByDate[date]) || 0;
+    if (pointsAwardedToday >= plannerRewardDailyLimit) {
+      saveRewardData();
+      renderRewards();
+      return false;
+    }
+    rewardData.plannerPointsByDate[date] = pointsAwardedToday + points;
+  }
+
+  rewardData.points += points;
+  saveRewardData();
+  renderRewards();
+  return true;
+}
+
+function awardPlannerPoints(date, plannerItemId) {
+  awardPointsOnce(`planner:${date}:${plannerItemId}`, 5, date, true);
+}
+
+function createPlannerItemId() {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `planner-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function countCollectedItems() {
+  return collectiblePacks.reduce((count, pack) => {
+    const owned = new Set(rewardData.collection[pack.id]);
+    return count + pack.items.filter((item) => owned.has(item.id)).length;
+  }, 0);
+}
+
+function renderRewards() {
+  const pointsTotal = document.querySelector("#rewards-points-total");
+  const packGrid = document.querySelector("#rewards-pack-grid");
+  const collectibleGrid = document.querySelector("#collectible-grid");
+  const totalProgress = document.querySelector("#rewards-total-progress");
+  if (!pointsTotal || !packGrid || !collectibleGrid || !totalProgress) {
+    return;
+  }
+
+  pointsTotal.textContent = String(rewardData.points);
+  totalProgress.textContent = `${countCollectedItems()} of ${collectiblePacks.reduce((sum, pack) => sum + pack.items.length, 0)} collected`;
+  packGrid.replaceChildren();
+  collectibleGrid.replaceChildren();
+
+  collectiblePacks.forEach((pack) => {
+    const collected = new Set(rewardData.collection[pack.id]);
+    const card = document.createElement("article");
+    const art = document.createElement("div");
+    const artSymbol = document.createElement("span");
+    const info = document.createElement("div");
+    const edition = document.createElement("span");
+    const name = document.createElement("h4");
+    const description = document.createElement("p");
+    const progress = document.createElement("p");
+    const openButton = document.createElement("button");
+
+    card.className = `rewards-pack-card collectible-${pack.id}`;
+    art.className = "rewards-pack-art";
+    artSymbol.setAttribute("aria-hidden", "true");
+    artSymbol.textContent = pack.symbol;
+    art.append(artSymbol);
+    info.className = "rewards-pack-info";
+    edition.className = "collectible-edition";
+    edition.textContent = pack.edition;
+    name.textContent = pack.name;
+    description.textContent = pack.description;
+    progress.className = "rewards-pack-progress";
+    progress.textContent = `${collected.size} of ${pack.items.length} unique collectables`;
+    openButton.className = "rewards-pack-button";
+    openButton.type = "button";
+    openButton.textContent = `Open pack · ${rewardsPackCost} points`;
+    openButton.addEventListener("click", () => openCollectiblePack(pack.id));
+    info.append(edition, name, description, progress, openButton);
+    card.append(art, info);
+    packGrid.append(card);
+
+    pack.items.forEach((collectible) => {
+      const itemCard = document.createElement("article");
+      const itemArt = document.createElement("div");
+      const itemSymbol = document.createElement("span");
+      const itemInfo = document.createElement("div");
+      const itemEdition = document.createElement("span");
+      const itemName = document.createElement("h4");
+      const itemStatus = document.createElement("span");
+      const copies = rewardData.collection[pack.id].filter((itemId) => itemId === collectible.id).length;
+      const isCollected = copies > 0;
+
+      itemCard.className = `collectible-card collectible-${pack.id}${isCollected ? " is-unlocked" : " is-locked"}`;
+      itemArt.className = "collectible-art";
+      itemSymbol.setAttribute("aria-hidden", "true");
+      itemSymbol.textContent = collectible.symbol;
+      itemArt.append(itemSymbol);
+      itemInfo.className = "collectible-info";
+      itemEdition.className = "collectible-edition";
+      itemEdition.textContent = pack.edition;
+      itemName.textContent = collectible.name;
+      itemStatus.className = "collectible-status";
+      itemStatus.textContent = isCollected
+        ? `✓ Collected${copies > 1 ? ` · ×${copies}` : ""}`
+        : "⌑ Locked";
+      itemInfo.append(itemEdition, itemName, itemStatus);
+      itemCard.append(itemArt, itemInfo);
+      collectibleGrid.append(itemCard);
+    });
+  });
+}
+
+function openCollectiblePack(packId) {
+  const pack = collectiblePacks.find((entry) => entry.id === packId);
+  if (!pack) {
+    return;
+  }
+  if (rewardData.points < rewardsPackCost) {
+    const status = document.querySelector("#rewards-status");
+    if (status) {
+      status.textContent = `Earn ${rewardsPackCost - rewardData.points} more points to open this pack.`;
+    }
+    return;
+  }
+
+  const collection = rewardData.collection[pack.id];
+  const uncollected = pack.items.filter((item) => !collection.includes(item.id));
+  const selectionPool = uncollected.length > 0 ? uncollected : pack.items;
+  const selectedItem = selectionPool[Math.floor(Math.random() * selectionPool.length)];
+  rewardData.points -= rewardsPackCost;
+  collection.push(selectedItem.id);
+  saveRewardData();
+  renderRewards();
+
+  const status = document.querySelector("#rewards-status");
+  if (status) {
+    status.textContent = `You collected ${selectedItem.name} from ${pack.name}.`;
+  }
+}
 
 function setColorMode(mode) {
   const colorMode = mode === "dark" ? "dark" : "light";
@@ -20,9 +270,21 @@ document.querySelectorAll('input[name="color-mode"]').forEach((input) => {
 const waterDrops = document.querySelectorAll(".water-drop");
 const waterCount = document.querySelector(".water-count");
 const waterStorageKey = "health-tracker-water-cups";
+const waterDailyStorageKey = "health-tracker-water-cups-by-date";
+const waterDailyMigrationKey = "health-tracker-water-daily-migrated";
+const savedWaterByDate = JSON.parse(localStorage.getItem(waterDailyStorageKey) || "{}");
+const hasSavedWaterForToday = savedWaterByDate &&
+  typeof savedWaterByDate === "object" &&
+  !Array.isArray(savedWaterByDate) &&
+  Number.isFinite(savedWaterByDate[today]);
 
-let cupsDrunk = Number(localStorage.getItem(waterStorageKey)) || 0;
+let cupsDrunk = hasSavedWaterForToday
+  ? Number(savedWaterByDate[today])
+  : localStorage.getItem(waterDailyMigrationKey) === "true"
+    ? 0
+    : Number(localStorage.getItem(waterStorageKey)) || 0;
 cupsDrunk = Math.min(Math.max(Math.floor(cupsDrunk), 0), waterDrops.length);
+localStorage.setItem(waterDailyMigrationKey, "true");
 
 function updateWaterTracker() {
   waterDrops.forEach((drop, index) => {
@@ -34,6 +296,17 @@ function updateWaterTracker() {
 
   waterCount.textContent = `${cupsDrunk} of ${waterDrops.length} cups tracked`;
   localStorage.setItem(waterStorageKey, String(cupsDrunk));
+  const savedWater = savedWaterByDate &&
+    typeof savedWaterByDate === "object" &&
+    !Array.isArray(savedWaterByDate)
+    ? savedWaterByDate
+    : {};
+  savedWater[today] = cupsDrunk;
+  localStorage.setItem(waterDailyStorageKey, JSON.stringify(savedWater));
+
+  if (cupsDrunk === waterDrops.length) {
+    awardPointsOnce(`water:${today}`, 10);
+  }
 }
 
 waterDrops.forEach((drop, index) => {
@@ -44,154 +317,6 @@ waterDrops.forEach((drop, index) => {
 });
 
 updateWaterTracker();
-
-const exerciseForm = document.querySelector("#exercise-form");
-const exerciseInput = document.querySelector("#exercise-input");
-const exerciseList = document.querySelector("#exercise-list");
-const exerciseEmpty = document.querySelector("#exercise-empty");
-const exerciseStorageKey = "health-tracker-daily-exercises";
-const now = new Date();
-const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-const savedExerciseData = JSON.parse(localStorage.getItem(exerciseStorageKey) || "null");
-let editingIndex = null;
-const exercises =
-  savedExerciseData?.date === today && Array.isArray(savedExerciseData.exercises)
-    ? savedExerciseData.exercises
-    : [];
-
-function saveExercises() {
-  localStorage.setItem(exerciseStorageKey, JSON.stringify({ date: today, exercises }));
-}
-
-function renderExercises() {
-  exerciseList.replaceChildren();
-  exerciseEmpty.hidden = exercises.length > 0;
-  let editInputToFocus = null;
-
-  exercises.forEach((exercise, index) => {
-    const item = document.createElement("li");
-    item.className = "exercise-row";
-
-    if (editingIndex === index) {
-      const editor = document.createElement("div");
-      const editInput = document.createElement("input");
-      const actions = document.createElement("div");
-      const deleteButton = document.createElement("button");
-      const cancelButton = document.createElement("button");
-
-      editor.className = "exercise-editor";
-      editInput.className = "exercise-edit-input";
-      editInput.type = "text";
-      editInput.value = exercise.name;
-      editInput.maxLength = 100;
-      editInput.setAttribute("aria-label", "Edit exercise name");
-      editInputToFocus = editInput;
-
-      actions.className = "exercise-edit-actions";
-      deleteButton.type = "button";
-      deleteButton.className = "exercise-delete-button";
-      deleteButton.textContent = "Delete";
-      cancelButton.type = "button";
-      cancelButton.className = "exercise-cancel-button";
-      cancelButton.textContent = "×";
-      cancelButton.setAttribute("aria-label", "Save and close editing");
-      cancelButton.title = "Save";
-
-      editInput.addEventListener("input", () => {
-        editInput.setCustomValidity("");
-      });
-
-      function saveEdit() {
-        const updatedName = editInput.value.trim();
-
-        if (!updatedName) {
-          editInput.setCustomValidity("Please enter an exercise.");
-          editInput.reportValidity();
-          return;
-        }
-
-        exercises[index].name = updatedName;
-        editingIndex = null;
-        saveExercises();
-        renderExercises();
-      }
-
-      editInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          saveEdit();
-        }
-      });
-
-      deleteButton.addEventListener("click", () => {
-        exercises.splice(index, 1);
-        editingIndex = null;
-        saveExercises();
-        renderExercises();
-      });
-
-      cancelButton.addEventListener("click", saveEdit);
-      actions.append(deleteButton, cancelButton);
-      editor.append(editInput, actions);
-      item.append(editor);
-    } else {
-      const label = document.createElement("label");
-      const checkbox = document.createElement("input");
-      const name = document.createElement("span");
-      const editButton = document.createElement("button");
-
-      label.className = "exercise-item";
-      checkbox.type = "checkbox";
-      checkbox.checked = exercise.completed;
-      name.textContent = exercise.name;
-
-      checkbox.addEventListener("change", () => {
-        exercises[index].completed = checkbox.checked;
-        saveExercises();
-      });
-
-      editButton.type = "button";
-      editButton.className = "exercise-edit-button";
-      editButton.textContent = "✎";
-      editButton.setAttribute("aria-label", `Edit ${exercise.name}`);
-      editButton.title = "Edit exercise";
-      editButton.addEventListener("click", () => {
-        editingIndex = index;
-        const editInput = renderExercises();
-        editInput.focus();
-      });
-
-      label.append(checkbox, name);
-      item.append(label, editButton);
-    }
-
-    exerciseList.append(item);
-  });
-
-  return editInputToFocus;
-}
-
-exerciseInput.addEventListener("input", () => {
-  exerciseInput.setCustomValidity("");
-});
-
-exerciseForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const name = exerciseInput.value.trim();
-
-  if (!name) {
-    exerciseInput.setCustomValidity("Please enter an exercise.");
-    exerciseInput.reportValidity();
-    return;
-  }
-
-  exercises.push({ name, completed: false });
-  saveExercises();
-  renderExercises();
-  exerciseInput.value = "";
-});
-
-renderExercises();
 
 const reflectionStorageKey = "health-tracker-daily-reflections";
 const savedReflectionData = JSON.parse(localStorage.getItem(reflectionStorageKey) || "[]");
@@ -232,9 +357,6 @@ function setReflectionForm(date) {
   editingReflectionDate = date;
   reflectionDateLabel.dateTime = date;
   reflectionDateLabel.textContent = formatReflectionDate(date);
-  reflectionForm.querySelectorAll('input[name="reflection-mood"]').forEach((input) => {
-    input.checked = input.value === reflection?.mood;
-  });
   reflectionForm.querySelector("#reflection-energy").value = reflection?.energy || "";
   reflectionForm.querySelector("#reflection-experience").value = reflection?.experience || "";
   reflectionForm.querySelector("#reflection-goal").value = reflection?.goal || "";
@@ -253,7 +375,7 @@ function renderReflectionHistory() {
     const date = document.createElement("time");
     const mood = document.createElement("span");
     const preview = document.createElement("span");
-    const shortNote = reflection.experience || reflection.energy || reflection.goal || "No written notes yet.";
+    const shortNote = reflection.energy || reflection.experience || reflection.goal || "No written notes yet.";
 
     card.type = "button";
     card.className = "reflection-history-card";
@@ -281,13 +403,13 @@ function openReflection(date) {
   openReflectionDate = date;
   reflectionDialogDate.dateTime = date;
   reflectionDialogDate.textContent = formatReflectionDate(date);
-  reflectionDialogMood.textContent = reflection.mood;
+  reflectionDialogMood.textContent = reflection.mood || "Journal";
   reflectionDialogDetails.replaceChildren();
 
   [
-    ["Energy", reflection.energy],
-    ["Something noticed or enjoyed", reflection.experience],
-    ["A small goal or kind thing for tomorrow", reflection.goal]
+    ["What stood out and how it felt", reflection.energy],
+    ["What you learned about yourself", reflection.experience],
+    ["What you would like to explore tomorrow", reflection.goal]
   ].forEach(([label, answer]) => {
     const row = document.createElement("div");
     const term = document.createElement("dt");
@@ -303,19 +425,19 @@ function openReflection(date) {
 
 reflectionForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const mood = reflectionForm.querySelector('input[name="reflection-mood"]:checked');
-  if (!mood) {
-    return;
-  }
-
   const savedDate = editingReflectionDate;
   const reflection = {
     date: savedDate,
-    mood: mood.value,
+    mood: getReflection(savedDate)?.mood || "",
     energy: reflectionForm.querySelector("#reflection-energy").value.trim(),
     experience: reflectionForm.querySelector("#reflection-experience").value.trim(),
     goal: reflectionForm.querySelector("#reflection-goal").value.trim()
   };
+  const hasReflectionAnswer = Boolean(reflection.energy || reflection.experience || reflection.goal);
+  if (!hasReflectionAnswer && !reflection.mood) {
+    reflectionStatus.textContent = "Add a note whenever you feel like saving a reflection.";
+    return;
+  }
   const existingIndex = reflections.findIndex((entry) => entry.date === savedDate);
 
   if (existingIndex === -1) {
@@ -326,8 +448,14 @@ reflectionForm.addEventListener("submit", (event) => {
 
   saveReflections();
   renderReflectionHistory();
+  let earnedReflectionPoints = false;
+  if (hasReflectionAnswer) {
+    earnedReflectionPoints = awardPointsOnce(`reflection:${savedDate}`, 10);
+  }
   setReflectionForm(today);
-  reflectionStatus.textContent = savedDate === today
+  reflectionStatus.textContent = earnedReflectionPoints
+    ? "Your reflection was saved and you earned 10 points."
+    : savedDate === today
     ? "Your reflection was saved for today."
     : `Your reflection for ${formatReflectionDate(savedDate)} was updated.`;
 });
@@ -372,13 +500,62 @@ renderReflectionHistory();
 
 const calendarGrid = document.querySelector("#calendar-grid");
 const calendarMonth = document.querySelector("#calendar-month");
-const calendarSelectedDate = document.querySelector("#calendar-selected-date");
-const calendarForm = document.querySelector("#calendar-form");
-const calendarPlanInput = document.querySelector("#calendar-plan");
-const calendarPlanList = document.querySelector("#calendar-plan-list");
+const calendarLayout = document.querySelector("#calendar-layout");
+const dailyPlanner = document.querySelector("#daily-planner");
+const dailyPlannerDate = document.querySelector("#daily-planner-date");
+const plannerExerciseForm = document.querySelector("#planner-exercise-form");
+const plannerExerciseSelect = document.querySelector("#planner-exercise-select");
+const plannerCustomExerciseFields = document.querySelector("#planner-custom-exercise-fields");
+const plannerCustomExerciseInput = document.querySelector("#planner-custom-exercise");
+const plannerCustomExerciseType = document.querySelector("#planner-custom-exercise-type");
+const plannerRepetitionFields = document.querySelector("#planner-repetition-fields");
+const plannerSetsInput = document.querySelector("#planner-sets");
+const plannerRepetitionsInput = document.querySelector("#planner-repetitions");
+const plannerDurationFields = document.querySelector("#planner-duration-fields");
+const plannerDurationInput = document.querySelector("#planner-duration");
+const plannerDurationUnit = document.querySelector("#planner-duration-unit");
+const plannerExerciseSubmit = document.querySelector("#planner-exercise-submit");
+const plannerExerciseCancel = document.querySelector("#planner-exercise-cancel");
+const plannerExerciseList = document.querySelector("#planner-exercise-list");
+const plannerExerciseEmpty = document.querySelector("#planner-exercise-empty");
+const plannerActivityForm = document.querySelector("#planner-activity-form");
+const plannerActivityName = document.querySelector("#planner-activity-name");
+const plannerActivityTime = document.querySelector("#planner-activity-time");
+const plannerActivityDescription = document.querySelector("#planner-activity-description");
+const plannerActivitySubmit = document.querySelector("#planner-activity-submit");
+const plannerActivityCancel = document.querySelector("#planner-activity-cancel");
+const plannerActivityList = document.querySelector("#planner-activity-list");
+const plannerActivityEmpty = document.querySelector("#planner-activity-empty");
+const plannerNotes = document.querySelector("#planner-notes");
+const plannerSaveStatus = document.querySelector("#planner-save-status");
 const calendarStorageKey = "health-tracker-calendar-plans";
+const checkinStorageKey = "health-tracker-daily-checkins";
+const checkinDateInput = document.querySelector("#checkin-date");
+const moodForm = document.querySelector("#mood-form");
+const moodStatus = document.querySelector("#mood-status");
+const moodDeleteButton = document.querySelector("#mood-delete");
+const moodHistory = document.querySelector("#mood-history");
+const moodHistoryEmpty = document.querySelector("#mood-history-empty");
+const sleepForm = document.querySelector("#sleep-form");
+const sleepDurationInput = document.querySelector("#sleep-duration");
+const sleepStatus = document.querySelector("#sleep-status");
+const sleepDeleteButton = document.querySelector("#sleep-delete");
+const sleepHistory = document.querySelector("#sleep-history");
+const sleepHistoryEmpty = document.querySelector("#sleep-history-empty");
+const gratitudeForm = document.querySelector("#gratitude-form");
+const gratitudeNoteInput = document.querySelector("#gratitude-note");
+const gratitudeStatus = document.querySelector("#gratitude-status");
+const gratitudeDeleteButton = document.querySelector("#gratitude-delete");
+const gratitudeHistory = document.querySelector("#gratitude-history");
+const gratitudeHistoryEmpty = document.querySelector("#gratitude-history-empty");
+const activitySummaryList = document.querySelector("#activity-summary-list");
+const activitySummaryEmpty = document.querySelector("#activity-summary-empty");
 let calendarDate = new Date();
 let selectedCalendarDate = today;
+let selectedCheckinDate = today;
+let plannerOpen = false;
+let editingPlannerExerciseIndex = null;
+let editingPlannerActivityIndex = null;
 
 function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -386,44 +563,577 @@ function dateKey(date) {
 
 function getCalendarPlans() {
   const savedPlans = JSON.parse(localStorage.getItem(calendarStorageKey) || "{}");
-  return savedPlans && typeof savedPlans === "object" ? savedPlans : {};
+  if (!savedPlans || typeof savedPlans !== "object" || Array.isArray(savedPlans)) {
+    return {};
+  }
+
+  const plans = {};
+  Object.entries(savedPlans).forEach(([date, savedPlan]) => {
+    if (Array.isArray(savedPlan)) {
+      plans[date] = {
+        exercises: savedPlan
+          .filter((name) => typeof name === "string")
+          .map((name) => ({
+            id: "",
+            name,
+            custom: true,
+            trackingType: "repetitions",
+            sets: "",
+            repetitions: "",
+            duration: "",
+            durationUnit: "minutes",
+            completed: false
+          })),
+        activities: [],
+        notes: ""
+      };
+      return;
+    }
+
+    if (!savedPlan || typeof savedPlan !== "object") {
+      return;
+    }
+
+    const exercises = Array.isArray(savedPlan.exercises)
+      ? savedPlan.exercises
+        .filter((exercise) => exercise && typeof exercise === "object" && typeof exercise.name === "string")
+        .map((exercise) => ({
+        id: typeof exercise.id === "string" ? exercise.id : "",
+          name: exercise.name,
+          custom: Boolean(exercise.custom),
+          libraryIndex: Number.isInteger(exercise.libraryIndex) ? exercise.libraryIndex : null,
+          trackingType: exercise.trackingType === "duration" ? "duration" : "repetitions",
+          sets: exercise.sets ?? "",
+          repetitions: exercise.repetitions ?? "",
+          duration: exercise.duration ?? "",
+          durationUnit: exercise.durationUnit === "seconds" ? "seconds" : "minutes",
+          completed: Boolean(exercise.completed)
+        }))
+      : [];
+    const activities = Array.isArray(savedPlan.activities)
+      ? savedPlan.activities
+        .filter((activity) => activity && typeof activity === "object" && typeof activity.name === "string")
+        .map((activity) => ({
+          id: typeof activity.id === "string" ? activity.id : "",
+          name: activity.name,
+          time: typeof activity.time === "string" ? activity.time : "",
+          description: typeof activity.description === "string" ? activity.description : "",
+          completed: Boolean(activity.completed)
+        }))
+      : [];
+
+    plans[date] = {
+      exercises,
+      activities,
+      notes: typeof savedPlan.notes === "string" ? savedPlan.notes : ""
+    };
+  });
+
+  return plans;
 }
 
 function saveCalendarPlans(plans) {
   localStorage.setItem(calendarStorageKey, JSON.stringify(plans));
 }
 
-function renderCalendarPlans() {
-  const plans = getCalendarPlans();
-  const datePlans = Array.isArray(plans[selectedCalendarDate]) ? plans[selectedCalendarDate] : [];
+function createEmptyDailyPlan() {
+  return { exercises: [], activities: [], notes: "" };
+}
 
-  calendarSelectedDate.textContent = selectedCalendarDate;
-  calendarPlanList.replaceChildren();
+function getDailyPlan(plans, date) {
+  return plans[date] || createEmptyDailyPlan();
+}
 
-  datePlans.forEach((plan, index) => {
-    const item = document.createElement("li");
-    const name = document.createElement("span");
-    const removeButton = document.createElement("button");
+function saveDailyPlan(plans, date, dailyPlan) {
+  if (
+    dailyPlan.exercises.length === 0 &&
+    dailyPlan.activities.length === 0 &&
+    dailyPlan.notes.trim() === ""
+  ) {
+    delete plans[date];
+  } else {
+    plans[date] = dailyPlan;
+  }
+  saveCalendarPlans(plans);
+}
 
-    name.textContent = plan;
-    removeButton.type = "button";
-    removeButton.textContent = "×";
-    removeButton.setAttribute("aria-label", `Remove ${plan}`);
-    removeButton.addEventListener("click", () => {
-      datePlans.splice(index, 1);
-      if (datePlans.length === 0) {
-        delete plans[selectedCalendarDate];
-      } else {
-        plans[selectedCalendarDate] = datePlans;
-      }
-      saveCalendarPlans(plans);
-      renderCalendarPlans();
-    });
-
-    item.append(name, removeButton);
-    calendarPlanList.append(item);
+function formatPlannerDate(date) {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric"
   });
 }
+
+function getExerciseTrackingType(exercise) {
+  return exercise.category === "Strength" || exercise.category === "Mobility"
+    ? "repetitions"
+    : "duration";
+}
+
+function populatePlannerExerciseOptions() {
+  plannerExerciseSelect.replaceChildren();
+  const placeholder = document.createElement("option");
+  const customOption = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Choose an exercise";
+  customOption.value = "custom";
+  customOption.textContent = "Add a custom exercise";
+  plannerExerciseSelect.append(placeholder);
+
+  exerciseLibraryData.forEach((exercise, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = `${exercise.name} (${exercise.category})`;
+    plannerExerciseSelect.append(option);
+  });
+
+  plannerExerciseSelect.append(customOption);
+}
+
+function updatePlannerExerciseFields() {
+  const isCustom = plannerExerciseSelect.value === "custom";
+  const selectedExercise = plannerExerciseSelect.value && !isCustom
+    ? exerciseLibraryData[Number(plannerExerciseSelect.value)]
+    : null;
+  const trackingType = isCustom
+    ? plannerCustomExerciseType.value
+    : selectedExercise
+      ? getExerciseTrackingType(selectedExercise)
+      : "repetitions";
+
+  plannerCustomExerciseFields.hidden = !isCustom;
+  plannerCustomExerciseInput.disabled = !isCustom;
+  plannerCustomExerciseInput.required = isCustom;
+  plannerCustomExerciseType.disabled = !isCustom;
+  plannerRepetitionFields.hidden = trackingType !== "repetitions";
+  plannerSetsInput.disabled = trackingType !== "repetitions";
+  plannerRepetitionsInput.disabled = trackingType !== "repetitions";
+  plannerDurationFields.hidden = trackingType !== "duration";
+  plannerDurationInput.disabled = trackingType !== "duration";
+  plannerDurationUnit.disabled = trackingType !== "duration";
+}
+
+function createPlannerAction(label, action, callback) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "planner-entry-action";
+  button.textContent = label;
+  button.addEventListener("click", callback);
+  button.setAttribute("aria-label", `${label} ${action}`);
+  return button;
+}
+
+function updatePlannerExerciseCompletion(index, completed) {
+  const plans = getCalendarPlans();
+  const dailyPlan = getDailyPlan(plans, selectedCalendarDate);
+  const exercise = dailyPlan.exercises[index];
+  if (!exercise) {
+    return;
+  }
+  const wasCompleted = exercise.completed;
+  exercise.completed = completed;
+  saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
+  if (!wasCompleted && completed) {
+    awardPlannerPoints(selectedCalendarDate, exercise.id);
+  }
+  renderActivitySummary(selectedCheckinDate);
+}
+
+function updatePlannerActivityCompletion(index, completed) {
+  const plans = getCalendarPlans();
+  const dailyPlan = getDailyPlan(plans, selectedCalendarDate);
+  const activity = dailyPlan.activities[index];
+  if (!activity) {
+    return;
+  }
+  const wasCompleted = activity.completed;
+  activity.completed = completed;
+  saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
+  if (!wasCompleted && completed) {
+    awardPlannerPoints(selectedCalendarDate, activity.id);
+  }
+  renderActivitySummary(selectedCheckinDate);
+}
+
+function renderPlannerExercises(dailyPlan) {
+  plannerExerciseList.replaceChildren();
+  plannerExerciseEmpty.hidden = dailyPlan.exercises.length > 0;
+
+  dailyPlan.exercises.forEach((exercise, index) => {
+    const item = document.createElement("li");
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    const details = document.createElement("span");
+    const name = document.createElement("strong");
+    const dosage = document.createElement("span");
+    const actions = document.createElement("div");
+
+    item.className = "planner-entry";
+    item.classList.toggle("is-complete", exercise.completed);
+    label.className = "planner-entry-label";
+    checkbox.type = "checkbox";
+    checkbox.checked = exercise.completed;
+    checkbox.setAttribute("aria-label", `Mark ${exercise.name} complete`);
+    checkbox.addEventListener("change", () => {
+      item.classList.toggle("is-complete", checkbox.checked);
+      updatePlannerExerciseCompletion(index, checkbox.checked);
+    });
+
+    details.className = "planner-entry-details";
+    name.className = "planner-entry-name";
+    name.textContent = exercise.name;
+    if (exercise.trackingType === "duration" && exercise.duration !== "") {
+      dosage.textContent = `${exercise.duration} ${exercise.durationUnit}`;
+    } else if (exercise.trackingType === "repetitions" && exercise.sets !== "" && exercise.repetitions !== "") {
+      dosage.textContent = `${exercise.sets} sets x ${exercise.repetitions} reps`;
+    }
+    details.append(name);
+    if (dosage.textContent) {
+      dosage.className = "planner-entry-meta";
+      details.append(dosage);
+    }
+    label.append(checkbox, details);
+
+    actions.className = "planner-entry-actions";
+    actions.append(
+      createPlannerAction("Edit", exercise.name, () => beginPlannerExerciseEdit(index)),
+      createPlannerAction("Delete", exercise.name, () => {
+        cancelPlannerExerciseEdit();
+        const plans = getCalendarPlans();
+        const datePlan = getDailyPlan(plans, selectedCalendarDate);
+        datePlan.exercises.splice(index, 1);
+        saveDailyPlan(plans, selectedCalendarDate, datePlan);
+        renderDailyPlanner();
+      })
+    );
+    item.append(label, actions);
+    plannerExerciseList.append(item);
+  });
+}
+
+function renderPlannerActivities(dailyPlan) {
+  plannerActivityList.replaceChildren();
+  plannerActivityEmpty.hidden = dailyPlan.activities.length > 0;
+
+  dailyPlan.activities.forEach((activity, index) => {
+    const item = document.createElement("li");
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    const details = document.createElement("span");
+    const name = document.createElement("strong");
+    const time = document.createElement("span");
+    const description = document.createElement("span");
+    const actions = document.createElement("div");
+
+    item.className = "planner-entry";
+    item.classList.toggle("is-complete", activity.completed);
+    label.className = "planner-entry-label";
+    checkbox.type = "checkbox";
+    checkbox.checked = activity.completed;
+    checkbox.setAttribute("aria-label", `Mark ${activity.name} complete`);
+    checkbox.addEventListener("change", () => {
+      item.classList.toggle("is-complete", checkbox.checked);
+      updatePlannerActivityCompletion(index, checkbox.checked);
+    });
+
+    details.className = "planner-entry-details";
+    name.className = "planner-entry-name";
+    name.textContent = activity.name;
+    time.className = "planner-entry-meta";
+    time.textContent = activity.time;
+    details.append(name, time);
+    if (activity.description) {
+      description.className = "planner-entry-meta";
+      description.textContent = activity.description;
+      details.append(description);
+    }
+    label.append(checkbox, details);
+
+    actions.className = "planner-entry-actions";
+    actions.append(
+      createPlannerAction("Edit", activity.name, () => beginPlannerActivityEdit(index)),
+      createPlannerAction("Delete", activity.name, () => {
+        cancelPlannerActivityEdit();
+        const plans = getCalendarPlans();
+        const datePlan = getDailyPlan(plans, selectedCalendarDate);
+        datePlan.activities.splice(index, 1);
+        saveDailyPlan(plans, selectedCalendarDate, datePlan);
+        renderDailyPlanner();
+      })
+    );
+    item.append(label, actions);
+    plannerActivityList.append(item);
+  });
+}
+
+function renderDailyPlanner() {
+  calendarLayout.classList.toggle("has-planner", plannerOpen);
+  dailyPlanner.hidden = !plannerOpen;
+  dailyPlannerDate.textContent = formatPlannerDate(selectedCalendarDate);
+  const dailyPlan = getDailyPlan(getCalendarPlans(), selectedCalendarDate);
+  plannerNotes.value = dailyPlan.notes;
+  renderPlannerExercises(dailyPlan);
+  renderPlannerActivities(dailyPlan);
+  renderActivitySummary(selectedCheckinDate);
+}
+
+function getDailyCheckins() {
+  const savedCheckins = JSON.parse(localStorage.getItem(checkinStorageKey) || "{}");
+  if (!savedCheckins || typeof savedCheckins !== "object" || Array.isArray(savedCheckins)) {
+    return {};
+  }
+
+  const checkins = {};
+  Object.entries(savedCheckins).forEach(([date, saved]) => {
+    if (!saved || typeof saved !== "object") {
+      return;
+    }
+
+    checkins[date] = {
+      mood: ["Great", "Good", "Okay", "Low", "Tough"].includes(saved.mood) ? saved.mood : "",
+      sleepDuration: typeof saved.sleepDuration === "number" && saved.sleepDuration >= 0 && saved.sleepDuration <= 24
+        ? saved.sleepDuration
+        : null,
+      rested: Number.isInteger(saved.rested) && saved.rested >= 1 && saved.rested <= 5 ? saved.rested : null,
+      gratitude: typeof saved.gratitude === "string" ? saved.gratitude : ""
+    };
+  });
+  return checkins;
+}
+
+function saveDailyCheckins(checkins, date) {
+  const entry = checkins[date];
+  if (!entry || (!entry.mood && entry.sleepDuration === null && entry.rested === null && !entry.gratitude)) {
+    delete checkins[date];
+  }
+  localStorage.setItem(checkinStorageKey, JSON.stringify(checkins));
+}
+
+function emptyDailyCheckin() {
+  return { mood: "", sleepDuration: null, rested: null, gratitude: "" };
+}
+
+function formatCheckinDate(date) {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
+}
+
+function selectCheckinDate(date) {
+  selectedCheckinDate = date;
+  checkinDateInput.value = date;
+  renderDailyCheckins();
+}
+
+function createCheckinHistoryItem(date, summary, label) {
+  const item = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = `${formatCheckinDate(date)} · ${summary}`;
+  button.setAttribute("aria-label", `Edit ${label} for ${formatCheckinDate(date)}: ${summary}`);
+  button.addEventListener("click", () => selectCheckinDate(date));
+  item.append(button);
+  return item;
+}
+
+function renderCheckinHistory(entries, list, empty, formatSummary, label) {
+  list.replaceChildren();
+  const dates = Object.keys(entries).filter((date) => formatSummary(entries[date])).sort((a, b) => b.localeCompare(a));
+  empty.hidden = dates.length > 0;
+  dates.forEach((date) => {
+    list.append(createCheckinHistoryItem(date, formatSummary(entries[date]), label));
+  });
+}
+
+function renderDailyCheckins() {
+  checkinDateInput.value = selectedCheckinDate;
+  const checkins = getDailyCheckins();
+  const entry = checkins[selectedCheckinDate] || emptyDailyCheckin();
+
+  moodForm.querySelectorAll('input[name="daily-mood"]').forEach((input) => {
+    input.checked = input.value === entry.mood;
+  });
+  moodDeleteButton.hidden = !entry.mood;
+  moodStatus.textContent = "";
+
+  sleepDurationInput.value = entry.sleepDuration === null ? "" : String(entry.sleepDuration);
+  sleepForm.querySelectorAll('input[name="rested"]').forEach((input) => {
+    input.checked = Number(input.value) === entry.rested;
+  });
+  sleepDeleteButton.hidden = entry.sleepDuration === null && entry.rested === null;
+  sleepStatus.textContent = "";
+
+  gratitudeNoteInput.value = entry.gratitude;
+  gratitudeDeleteButton.hidden = !entry.gratitude;
+  gratitudeStatus.textContent = "";
+
+  renderCheckinHistory(
+    checkins,
+    moodHistory,
+    moodHistoryEmpty,
+    (saved) => saved.mood,
+    "mood"
+  );
+  renderCheckinHistory(
+    checkins,
+    sleepHistory,
+    sleepHistoryEmpty,
+    (saved) => {
+      const duration = saved.sleepDuration === null ? "" : `${saved.sleepDuration} hours`;
+      const rested = saved.rested === null ? "" : `Rested ${saved.rested}/5`;
+      return [duration, rested].filter(Boolean).join(" · ");
+    },
+    "sleep check-in"
+  );
+  renderCheckinHistory(
+    checkins,
+    gratitudeHistory,
+    gratitudeHistoryEmpty,
+    (saved) => saved.gratitude,
+    "gratitude note"
+  );
+  renderActivitySummary(selectedCheckinDate);
+}
+
+function renderActivitySummary(date) {
+  if (!activitySummaryList) {
+    return;
+  }
+
+  const dailyPlan = getDailyPlan(getCalendarPlans(), date);
+  const plannedItems = [
+    ...dailyPlan.exercises.map((exercise) => ({
+      name: exercise.name,
+      detail: exercise.trackingType === "duration" && exercise.duration !== ""
+        ? `${exercise.duration} ${exercise.durationUnit}`
+        : exercise.sets !== "" && exercise.repetitions !== ""
+          ? `${exercise.sets} sets x ${exercise.repetitions} reps`
+          : "",
+      completed: exercise.completed
+    })),
+    ...dailyPlan.activities.map((activity) => ({
+      name: activity.name,
+      detail: [activity.time, activity.description].filter(Boolean).join(" · "),
+      completed: activity.completed
+    }))
+  ];
+
+  activitySummaryList.replaceChildren();
+  activitySummaryEmpty.hidden = plannedItems.length > 0;
+  plannedItems.forEach((activity) => {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    const status = document.createElement("span");
+
+    item.className = "activity-summary-item";
+    name.className = "activity-summary-name";
+    name.textContent = [activity.name, activity.detail].filter(Boolean).join(" · ");
+    status.className = "activity-summary-status";
+    status.textContent = activity.completed ? "Completed" : "Scheduled";
+    item.append(name, status);
+    activitySummaryList.append(item);
+  });
+}
+
+checkinDateInput.value = selectedCheckinDate;
+checkinDateInput.addEventListener("change", () => {
+  if (checkinDateInput.value) {
+    selectCheckinDate(checkinDateInput.value);
+  }
+});
+
+moodForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const selectedMood = moodForm.querySelector('input[name="daily-mood"]:checked');
+  if (!selectedMood) {
+    moodStatus.textContent = "Choose a mood whenever you feel like saving one.";
+    return;
+  }
+
+  const checkins = getDailyCheckins();
+  const entry = checkins[selectedCheckinDate] || emptyDailyCheckin();
+  entry.mood = selectedMood.value;
+  checkins[selectedCheckinDate] = entry;
+  saveDailyCheckins(checkins, selectedCheckinDate);
+  renderDailyCheckins();
+  moodStatus.textContent = `Mood saved for ${formatCheckinDate(selectedCheckinDate)}.`;
+});
+
+moodDeleteButton.addEventListener("click", () => {
+  const checkins = getDailyCheckins();
+  const entry = checkins[selectedCheckinDate];
+  if (entry) {
+    entry.mood = "";
+    saveDailyCheckins(checkins, selectedCheckinDate);
+    renderDailyCheckins();
+    moodStatus.textContent = "Mood entry deleted.";
+  }
+});
+
+sleepForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const durationValue = sleepDurationInput.value;
+  const restedValue = sleepForm.querySelector('input[name="rested"]:checked')?.value;
+  if (durationValue === "" && !restedValue) {
+    sleepStatus.textContent = "Add a sleep detail whenever you feel like saving one.";
+    return;
+  }
+
+  const checkins = getDailyCheckins();
+  const entry = checkins[selectedCheckinDate] || emptyDailyCheckin();
+  entry.sleepDuration = durationValue === "" ? null : Number(durationValue);
+  entry.rested = restedValue ? Number(restedValue) : null;
+  checkins[selectedCheckinDate] = entry;
+  saveDailyCheckins(checkins, selectedCheckinDate);
+  renderDailyCheckins();
+  sleepStatus.textContent = `Sleep check-in saved for ${formatCheckinDate(selectedCheckinDate)}.`;
+});
+
+sleepDeleteButton.addEventListener("click", () => {
+  const checkins = getDailyCheckins();
+  const entry = checkins[selectedCheckinDate];
+  if (entry) {
+    entry.sleepDuration = null;
+    entry.rested = null;
+    saveDailyCheckins(checkins, selectedCheckinDate);
+    renderDailyCheckins();
+    sleepStatus.textContent = "Sleep check-in deleted.";
+  }
+});
+
+gratitudeForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const gratitude = gratitudeNoteInput.value.trim();
+  if (!gratitude) {
+    gratitudeStatus.textContent = "Write a note whenever something comes to mind.";
+    return;
+  }
+
+  const checkins = getDailyCheckins();
+  const entry = checkins[selectedCheckinDate] || emptyDailyCheckin();
+  entry.gratitude = gratitude;
+  checkins[selectedCheckinDate] = entry;
+  saveDailyCheckins(checkins, selectedCheckinDate);
+  renderDailyCheckins();
+  gratitudeStatus.textContent = `Gratitude note saved for ${formatCheckinDate(selectedCheckinDate)}.`;
+});
+
+gratitudeDeleteButton.addEventListener("click", () => {
+  const checkins = getDailyCheckins();
+  const entry = checkins[selectedCheckinDate];
+  if (entry) {
+    entry.gratitude = "";
+    saveDailyCheckins(checkins, selectedCheckinDate);
+    renderDailyCheckins();
+    gratitudeStatus.textContent = "Gratitude note deleted.";
+  }
+});
 
 function renderCalendar() {
   const year = calendarDate.getFullYear();
@@ -442,6 +1152,7 @@ function renderCalendar() {
 
     dayButton.type = "button";
     dayButton.className = "calendar-day";
+    dayButton.dataset.date = key;
     dayButton.textContent = String(date.getDate());
     dayButton.setAttribute("aria-label", date.toLocaleDateString(undefined, {
       weekday: "long",
@@ -451,16 +1162,20 @@ function renderCalendar() {
     }));
     dayButton.classList.toggle("is-outside", date.getMonth() !== month);
     dayButton.classList.toggle("is-selected", key === selectedCalendarDate);
+    dayButton.setAttribute("aria-pressed", String(key === selectedCalendarDate));
     dayButton.addEventListener("click", () => {
       selectedCalendarDate = key;
+      calendarDate = new Date(date.getFullYear(), date.getMonth(), 1);
+      plannerOpen = true;
+      cancelPlannerExerciseEdit();
+      cancelPlannerActivityEdit();
       renderCalendar();
-      renderCalendarPlans();
     });
 
     calendarGrid.append(dayButton);
   }
 
-  renderCalendarPlans();
+  renderDailyPlanner();
 }
 
 document.querySelector("#calendar-prev").addEventListener("click", () => {
@@ -473,27 +1188,164 @@ document.querySelector("#calendar-next").addEventListener("click", () => {
   renderCalendar();
 });
 
-calendarForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const plan = calendarPlanInput.value.trim();
+document.querySelector("#planner-close").addEventListener("click", () => {
+  plannerOpen = false;
+  renderCalendar();
+  calendarGrid.querySelector(`[data-date="${selectedCalendarDate}"]`)?.focus();
+});
 
-  if (!plan) {
-    calendarPlanInput.setCustomValidity("Please enter an exercise plan.");
-    calendarPlanInput.reportValidity();
+plannerExerciseSelect.addEventListener("change", updatePlannerExerciseFields);
+plannerCustomExerciseType.addEventListener("change", updatePlannerExerciseFields);
+
+function resetPlannerExerciseForm() {
+  editingPlannerExerciseIndex = null;
+  plannerExerciseForm.reset();
+  plannerExerciseSubmit.textContent = "Add exercise";
+  plannerExerciseCancel.hidden = true;
+  updatePlannerExerciseFields();
+}
+
+function cancelPlannerExerciseEdit() {
+  resetPlannerExerciseForm();
+}
+
+function beginPlannerExerciseEdit(index) {
+  const dailyPlan = getDailyPlan(getCalendarPlans(), selectedCalendarDate);
+  const exercise = dailyPlan.exercises[index];
+  if (!exercise) {
+    return;
+  }
+
+  editingPlannerExerciseIndex = index;
+  plannerExerciseSelect.value = exercise.custom || exercise.libraryIndex === null
+    ? "custom"
+    : String(exercise.libraryIndex);
+  plannerCustomExerciseInput.value = exercise.custom ? exercise.name : "";
+  plannerCustomExerciseType.value = exercise.trackingType;
+  plannerSetsInput.value = exercise.sets;
+  plannerRepetitionsInput.value = exercise.repetitions;
+  plannerDurationInput.value = exercise.duration;
+  plannerDurationUnit.value = exercise.durationUnit;
+  plannerExerciseSubmit.textContent = "Save exercise";
+  plannerExerciseCancel.hidden = false;
+  updatePlannerExerciseFields();
+  plannerExerciseForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  (exercise.custom ? plannerCustomExerciseInput : plannerExerciseSelect).focus();
+}
+
+plannerExerciseForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const isCustom = plannerExerciseSelect.value === "custom";
+  const libraryIndex = isCustom ? null : Number(plannerExerciseSelect.value);
+  const libraryExercise = libraryIndex === null ? null : exerciseLibraryData[libraryIndex];
+  const trackingType = isCustom
+    ? plannerCustomExerciseType.value
+    : libraryExercise
+      ? getExerciseTrackingType(libraryExercise)
+      : null;
+  const name = isCustom ? plannerCustomExerciseInput.value.trim() : libraryExercise?.name;
+  if (!name || !trackingType) {
+    plannerExerciseSelect.focus();
     return;
   }
 
   const plans = getCalendarPlans();
-  const datePlans = Array.isArray(plans[selectedCalendarDate]) ? plans[selectedCalendarDate] : [];
-  datePlans.push(plan);
-  plans[selectedCalendarDate] = datePlans;
-  saveCalendarPlans(plans);
-  calendarPlanInput.value = "";
-  renderCalendarPlans();
+  const dailyPlan = getDailyPlan(plans, selectedCalendarDate);
+  const previousExercise = editingPlannerExerciseIndex === null
+    ? null
+    : dailyPlan.exercises[editingPlannerExerciseIndex];
+  const exercise = {
+    id: previousExercise?.id || createPlannerItemId(),
+    name,
+    custom: isCustom,
+    libraryIndex,
+    trackingType,
+    sets: trackingType === "repetitions" ? plannerSetsInput.value : "",
+    repetitions: trackingType === "repetitions" ? plannerRepetitionsInput.value : "",
+    duration: trackingType === "duration" ? plannerDurationInput.value : "",
+    durationUnit: plannerDurationUnit.value,
+    completed: previousExercise?.completed || false
+  };
+
+  if (editingPlannerExerciseIndex === null) {
+    dailyPlan.exercises.push(exercise);
+  } else {
+    dailyPlan.exercises[editingPlannerExerciseIndex] = exercise;
+  }
+  saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
+  resetPlannerExerciseForm();
+  renderDailyPlanner();
 });
 
-calendarPlanInput.addEventListener("input", () => {
-  calendarPlanInput.setCustomValidity("");
+plannerExerciseCancel.addEventListener("click", cancelPlannerExerciseEdit);
+
+function resetPlannerActivityForm() {
+  editingPlannerActivityIndex = null;
+  plannerActivityForm.reset();
+  plannerActivitySubmit.textContent = "Add activity";
+  plannerActivityCancel.hidden = true;
+}
+
+function cancelPlannerActivityEdit() {
+  resetPlannerActivityForm();
+}
+
+function beginPlannerActivityEdit(index) {
+  const dailyPlan = getDailyPlan(getCalendarPlans(), selectedCalendarDate);
+  const activity = dailyPlan.activities[index];
+  if (!activity) {
+    return;
+  }
+
+  editingPlannerActivityIndex = index;
+  plannerActivityName.value = activity.name;
+  plannerActivityTime.value = activity.time;
+  plannerActivityDescription.value = activity.description;
+  plannerActivitySubmit.textContent = "Save activity";
+  plannerActivityCancel.hidden = false;
+  plannerActivityForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  plannerActivityName.focus();
+}
+
+plannerActivityForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = plannerActivityName.value.trim();
+  if (!name) {
+    plannerActivityName.focus();
+    return;
+  }
+
+  const plans = getCalendarPlans();
+  const dailyPlan = getDailyPlan(plans, selectedCalendarDate);
+  const previousActivity = editingPlannerActivityIndex === null
+    ? null
+    : dailyPlan.activities[editingPlannerActivityIndex];
+  const activity = {
+    id: previousActivity?.id || createPlannerItemId(),
+    name,
+    time: plannerActivityTime.value,
+    description: plannerActivityDescription.value.trim(),
+    completed: previousActivity?.completed || false
+  };
+
+  if (editingPlannerActivityIndex === null) {
+    dailyPlan.activities.push(activity);
+  } else {
+    dailyPlan.activities[editingPlannerActivityIndex] = activity;
+  }
+  saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
+  resetPlannerActivityForm();
+  renderDailyPlanner();
+});
+
+plannerActivityCancel.addEventListener("click", cancelPlannerActivityEdit);
+
+plannerNotes.addEventListener("input", () => {
+  const plans = getCalendarPlans();
+  const dailyPlan = getDailyPlan(plans, selectedCalendarDate);
+  dailyPlan.notes = plannerNotes.value;
+  saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
+  plannerSaveStatus.textContent = "Notes saved on this device.";
 });
 
 const personalizationSteps = [
@@ -1385,6 +2237,9 @@ function showPage(pageName, recordHistory = true) {
   if (pageName === "calendar") {
     renderCalendar();
   }
+  if (pageName === "tracker") {
+    renderDailyCheckins();
+  }
 }
 
 function goBack() {
@@ -1402,5 +2257,120 @@ pageBackButtons.forEach((button) => {
   button.addEventListener("click", goBack);
 });
 
+function migrateLegacyTrackerData() {
+  const exerciseMigrationKey = "health-tracker-calendar-exercises-migrated";
+  if (localStorage.getItem(exerciseMigrationKey) !== "true") {
+    const savedExercises = JSON.parse(localStorage.getItem("health-tracker-daily-exercises") || "null");
+    if (
+      savedExercises &&
+      typeof savedExercises.date === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(savedExercises.date) &&
+      Array.isArray(savedExercises.exercises)
+    ) {
+      const plans = getCalendarPlans();
+      const dailyPlan = getDailyPlan(plans, savedExercises.date);
+      savedExercises.exercises.forEach((savedExercise) => {
+        const name = typeof savedExercise?.name === "string" ? savedExercise.name.trim() : "";
+        if (!name || dailyPlan.exercises.some((exercise) => exercise.name.toLowerCase() === name.toLowerCase())) {
+          return;
+        }
+
+        dailyPlan.exercises.push({
+          id: "",
+          name,
+          custom: true,
+          libraryIndex: null,
+          trackingType: "repetitions",
+          sets: "",
+          repetitions: "",
+          duration: "",
+          durationUnit: "minutes",
+          completed: Boolean(savedExercise.completed)
+        });
+      });
+      saveDailyPlan(plans, savedExercises.date, dailyPlan);
+    }
+    localStorage.setItem(exerciseMigrationKey, "true");
+  }
+
+  const moodMigrationKey = "health-tracker-reflection-moods-migrated";
+  if (localStorage.getItem(moodMigrationKey) !== "true") {
+    const checkins = getDailyCheckins();
+    let importedMood = false;
+    reflections.forEach((reflection) => {
+      if (
+        reflection &&
+        typeof reflection === "object" &&
+        typeof reflection.date === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(reflection.date) &&
+        ["Great", "Good", "Okay", "Low", "Tough"].includes(reflection.mood) &&
+        !checkins[reflection.date]?.mood
+      ) {
+        const entry = checkins[reflection.date] || emptyDailyCheckin();
+        entry.mood = reflection.mood;
+        checkins[reflection.date] = entry;
+        importedMood = true;
+      }
+    });
+    if (importedMood) {
+      localStorage.setItem(checkinStorageKey, JSON.stringify(checkins));
+    }
+    localStorage.setItem(moodMigrationKey, "true");
+  }
+
+  const plans = getCalendarPlans();
+  let plansChanged = false;
+  Object.entries(plans).forEach(([date, dailyPlan]) => {
+    dailyPlan.exercises.forEach((exercise) => {
+      if (!exercise.id) {
+        exercise.id = createPlannerItemId();
+        plansChanged = true;
+      }
+    });
+    dailyPlan.activities.forEach((activity) => {
+      if (!activity.id) {
+        activity.id = createPlannerItemId();
+        plansChanged = true;
+      }
+    });
+  });
+  if (plansChanged) {
+    saveCalendarPlans(plans);
+  }
+
+  const completedEntryMigrationKey = "aether-rewards-completed-entries-migrated-v2";
+  if (localStorage.getItem(completedEntryMigrationKey) !== "true") {
+    Object.entries(plans).forEach(([date, dailyPlan]) => {
+      [...dailyPlan.exercises, ...dailyPlan.activities].forEach((item) => {
+        if (item.completed) {
+          rewardData.awarded[`planner:${date}:${item.id}`] = true;
+        }
+      });
+    });
+    reflections.forEach((reflection) => {
+      if (
+        reflection &&
+        typeof reflection === "object" &&
+        typeof reflection.date === "string" &&
+        (reflection.energy || reflection.experience || reflection.goal)
+      ) {
+        const reflectionEventKey = `reflection:${reflection.date}`;
+        if (!Object.hasOwn(rewardData.awarded, reflectionEventKey)) {
+          rewardData.awarded[reflectionEventKey] = true;
+          if (reflection.date === today) {
+            rewardData.points += 10;
+          }
+        }
+      }
+    });
+    localStorage.setItem(completedEntryMigrationKey, "true");
+    saveRewardData();
+  }
+}
+
+migrateLegacyTrackerData();
+populatePlannerExerciseOptions();
+renderDailyCheckins();
 renderCalendar();
+renderRewards();
 showPage("home", false);

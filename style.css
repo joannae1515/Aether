@@ -145,10 +145,9 @@ main {
 
 #tracker-page {
   display: grid;
-  grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
-  gap: 24px;
-  min-height: calc(100vh - 64px);
+  gap: 18px;
 }
 
 #home-page[hidden],
@@ -166,6 +165,8 @@ main {
   display: flex;
   grid-column: 1 / -1;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
 }
 
@@ -201,7 +202,6 @@ main {
 }
 
 .water-tracker,
-.exercise-tracker,
 .daily-reflection-tracker,
 .calendar-tracker {
   padding: 32px;
@@ -215,40 +215,324 @@ main {
 }
 
 #tracker-page .water-tracker,
-#tracker-page .exercise-tracker {
-  min-height: calc(100vh - 128px);
+#tracker-page .checkin-card,
+#tracker-page .daily-reflection-tracker {
+  padding: 24px;
+  border-radius: 20px;
+}
+
+#tracker-page .water-tracker,
+#tracker-page .checkin-card {
+  min-width: 0;
+}
+
+#tracker-page .activity-summary {
+  grid-column: 1 / -1;
+}
+
+.checkin-date-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.checkin-date-picker label {
+  font-weight: 600;
+}
+
+.checkin-date-picker input,
+.checkin-form input[type="number"],
+.checkin-form textarea {
+  padding: 8px 10px;
+  color: var(--charcoal);
+  background: var(--input-surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font: inherit;
+}
+
+.checkin-date-picker input {
+  max-width: 190px;
+}
+
+.checkin-form input[type="number"],
+.checkin-form textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.checkin-card {
+  min-width: 0;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.checkin-card h2,
+.daily-reflection-tracker h2 {
+  margin: 0;
+  color: var(--charcoal);
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.checkin-intro {
+  margin: 5px 0 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.checkin-form {
+  display: grid;
+  gap: 8px;
+}
+
+.checkin-form > label,
+.rested-options legend {
+  font-weight: 600;
+}
+
+.checkin-form textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.mood-options,
+.rested-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mood-option,
+.rested-options label {
+  position: relative;
+  cursor: pointer;
+}
+
+.mood-option input,
+.rested-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.mood-option span,
+.rested-options label span {
+  display: block;
+  padding: 5px 9px;
+  color: var(--charcoal);
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.mood-option input:checked + span,
+.rested-options input:checked + span {
+  color: var(--on-accent);
+  background: var(--selected);
+  border-color: var(--selected);
+}
+
+.mood-option input:focus-visible + span,
+.rested-options input:focus-visible + span {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 2px;
+}
+
+.rested-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rested-options legend {
+  grid-column: 1 / -1;
+  margin-bottom: 6px;
+}
+
+.checkin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.checkin-save-button,
+.checkin-delete-button {
+  padding: 7px 10px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.checkin-save-button {
+  color: var(--on-accent);
+  background: var(--green);
+  border: 1px solid var(--green);
+}
+
+.checkin-delete-button {
+  color: var(--charcoal);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+.checkin-status {
+  min-height: 1.35em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.checkin-history {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+}
+
+.checkin-history summary {
+  color: var(--olive);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkin-history-empty {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.checkin-history-list,
+.activity-summary-list {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.checkin-history-list button {
+  width: 100%;
+  padding: 7px 9px;
+  color: var(--charcoal);
+  background: var(--soft);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.checkin-history-list button:hover {
+  border-color: var(--olive);
+}
+
+.activity-summary-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.activity-summary-list {
+  max-height: 260px;
+}
+
+.activity-summary-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 9px;
+  background: var(--soft);
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.activity-summary-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.activity-summary-status {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.checkin-card input:focus-visible,
+.checkin-card textarea:focus-visible,
+.checkin-card button:focus-visible,
+.checkin-date-picker input:focus-visible {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .water-tracker h2,
-.exercise-tracker h2,
+.checkin-card h2,
 .daily-reflection-tracker h2,
 .calendar-tracker h2 {
   margin: 0;
   color: var(--charcoal);
-  font-size: 1.45rem;
+  font-size: 1.35rem;
   font-weight: 650;
   letter-spacing: -0.025em;
 }
 
 .water-instructions,
-.exercise-instructions,
 .reflection-intro {
   margin: 8px 0 24px;
   color: var(--muted);
 }
 
-.exercise-tracker {
-  margin-top: 0;
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.calendar-layout.has-planner {
+  grid-template-columns: minmax(0, 0.9fr) minmax(340px, 1.1fr);
+}
+
+#daily-planner[hidden],
+.planner-field-pair[hidden],
+#planner-custom-exercise-fields[hidden],
+.planner-form-actions [hidden],
+.planner-empty[hidden] {
+  display: none;
 }
 
 .calendar-tracker {
   width: 100%;
+  min-width: 0;
   min-height: calc(100vh - 64px);
   margin-top: 0;
   scroll-margin-top: 20px;
-  max-width: 1000px;
-  margin-right: auto;
-  margin-left: auto;
 }
 
 .calendar-header {
@@ -315,205 +599,234 @@ main {
 }
 
 .calendar-nav-button:focus-visible,
-.calendar-day:focus-visible,
-.calendar-plan-list button:focus-visible {
+.calendar-day:focus-visible {
   outline: 3px solid var(--charcoal);
   outline-offset: 2px;
 }
 
-.calendar-form {
-  margin-top: 16px;
+.daily-planner {
+  min-width: 0;
+  padding: 28px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
 }
 
-.calendar-form label {
-  display: block;
-  margin-bottom: 6px;
+.daily-planner-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.daily-planner-header .personalization-eyebrow {
+  margin: 0 0 4px;
+}
+
+.daily-planner-header h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.daily-planner-date {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.planner-close-button {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  color: var(--olive);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.planner-section {
+  padding-top: 18px;
+}
+
+.planner-section + .planner-section {
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.planner-section h3 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.planner-form {
+  display: grid;
+  gap: 8px;
+}
+
+.planner-form label,
+.planner-notes-label {
   font-weight: 600;
 }
 
-.calendar-plan-list {
+.planner-form input,
+.planner-form select,
+.planner-form textarea,
+.planner-notes {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  color: var(--charcoal);
+  background: var(--input-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.planner-form textarea,
+.planner-notes {
+  resize: vertical;
+}
+
+.planner-field-pair {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.planner-field-pair > div {
+  display: grid;
+  align-content: start;
   gap: 6px;
+}
+
+.planner-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.planner-submit-button,
+.planner-cancel-button,
+.planner-entry-action {
+  padding: 8px 12px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.planner-submit-button {
+  color: var(--on-accent);
+  background: var(--green);
+  border: 1px solid var(--green);
+  font-weight: 600;
+}
+
+.planner-cancel-button,
+.planner-entry-action {
+  color: var(--olive);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+.planner-empty,
+.planner-save-status {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.planner-entry-list {
+  display: grid;
+  gap: 8px;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.calendar-plan-list li {
+.planner-entry {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  background: var(--soft);
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-
-.calendar-plan-list button {
-  padding: 2px 6px;
-  color: var(--olive);
-  background: transparent;
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-}
-
-.exercise-form label {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-
-.exercise-form-row {
-  display: flex;
-  gap: 8px;
-}
-
-.exercise-form-row input {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  color: var(--charcoal);
-  background: var(--input-surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font: inherit;
-}
-
-.exercise-form-row button {
-  padding: 10px 16px;
-  color: var(--on-accent);
-  background: var(--green);
-  border: 0;
-  border-radius: 10px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.exercise-form-row input:focus-visible,
-.exercise-form-row button:focus-visible,
-.exercise-list input:focus-visible,
-.exercise-list button:focus-visible {
-  outline: 3px solid var(--charcoal);
-  outline-offset: 2px;
-}
-
-.exercise-empty {
-  margin: 16px 0 0;
-  color: var(--muted);
-}
-
-.exercise-list {
-  display: grid;
-  gap: 8px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.exercise-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  background: var(--soft);
-  border-radius: 10px;
-}
-
-.exercise-item {
-  display: flex;
-  flex: 1;
-  align-items: center;
   gap: 10px;
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+
+.planner-entry-label {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.planner-entry-label input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--green);
+}
+
+.planner-entry-details {
+  display: grid;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.exercise-edit-button,
-.exercise-cancel-button {
-  display: grid;
-  padding: 0;
-  place-items: center;
-  color: var(--olive);
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
+.planner-entry-name {
+  font-weight: 600;
 }
 
-.exercise-edit-button {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 1rem;
+.planner-entry-meta {
+  color: var(--muted);
+  font-size: 0.88rem;
 }
 
-.exercise-editor {
-  display: grid;
-  flex: 1;
-  gap: 8px;
-  min-width: 0;
-}
-
-.exercise-edit-input {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 10px;
-  color: var(--charcoal);
-  background: var(--input-surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font: inherit;
-}
-
-.exercise-edit-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.exercise-delete-button {
-  padding: 6px 12px;
-  border-radius: 10px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.exercise-delete-button {
-  color: var(--charcoal);
-  background: transparent;
-  border: 1px solid var(--border);
-}
-
-.exercise-cancel-button {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 1.25rem;
-}
-
-.exercise-item {
-  padding-right: 28px;
-}
-
-.exercise-item input {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  accent-color: var(--selected);
-}
-
-.exercise-item input:checked + span {
+.planner-entry.is-complete .planner-entry-name {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+.planner-entry-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.planner-notes-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.planner-notes {
+  display: block;
+}
+
+.planner-close-button:focus-visible,
+.planner-form input:focus-visible,
+.planner-form select:focus-visible,
+.planner-form textarea:focus-visible,
+.planner-notes:focus-visible,
+.planner-submit-button:focus-visible,
+.planner-cancel-button:focus-visible,
+.planner-entry-action:focus-visible,
+.planner-entry-label input:focus-visible {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 2px;
 }
 
 .water-drops {
@@ -578,55 +891,10 @@ main {
   font-size: 0.9rem;
 }
 
-.reflection-mood-field {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.reflection-mood-field legend,
 .reflection-text-question label {
   margin-bottom: 8px;
   color: var(--charcoal);
   font-weight: 600;
-}
-
-.reflection-mood-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.reflection-mood-option {
-  position: relative;
-  cursor: pointer;
-}
-
-.reflection-mood-option input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.reflection-mood-option span {
-  display: block;
-  padding: 8px 14px;
-  color: var(--charcoal);
-  background: var(--soft);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-
-.reflection-mood-option input:checked + span {
-  color: var(--on-accent);
-  background: var(--selected);
-  border-color: var(--selected);
-}
-
-.reflection-mood-option input:focus-visible + span {
-  outline: 3px solid var(--charcoal);
-  outline-offset: 3px;
 }
 
 .reflection-text-question label {
@@ -1069,6 +1337,7 @@ main {
 }
 
 .rewards-header {
+  position: relative;
   margin-bottom: 32px;
 }
 
@@ -1083,6 +1352,29 @@ main {
 .rewards-header > p:last-child {
   margin: 6px 0 0;
   color: var(--muted);
+}
+
+.rewards-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 9px 14px;
+  color: var(--charcoal);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 1rem;
+}
+
+.rewards-points strong {
+  color: var(--olive);
+  font-size: 1.1rem;
+}
+
+.rewards-points-mark {
+  color: var(--olive);
+  font-size: 1.2rem;
 }
 
 .rewards-section + .rewards-section {
@@ -1109,53 +1401,133 @@ main {
   font-size: 0.85rem;
 }
 
-.rewards-empty {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 92px;
-  padding: 18px 20px;
-  color: var(--muted);
-  background: var(--card);
-  border: 1px dashed var(--border);
-  border-radius: 16px;
-}
-
-.rewards-empty p {
-  margin: 0;
-}
-
-.rewards-empty-mark {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  place-items: center;
-  color: var(--olive);
-  background: var(--soft);
-  border-radius: 50%;
-  font-size: 1.25rem;
-}
-
-.collectible-grid {
+.rewards-pack-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
-.collectible-card {
-  overflow: hidden;
-  padding: 12px;
+.rewards-pack-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 16px;
 }
 
+.rewards-pack-art {
+  display: grid;
+  width: 64px;
+  min-height: 64px;
+  place-items: center;
+  color: var(--olive);
+  border-radius: 12px;
+}
+
+.rewards-pack-art span {
+  font-size: 1.8rem;
+}
+
+.rewards-pack-card.collectible-winter .rewards-pack-art {
+  background: var(--winter-art);
+}
+
+.rewards-pack-card.collectible-animal .rewards-pack-art {
+  background: var(--animal-art);
+}
+
+.rewards-pack-card.collectible-flower .rewards-pack-art {
+  background: var(--flower-art);
+}
+
+.rewards-pack-card.collectible-space .rewards-pack-art {
+  background: var(--space-art);
+}
+
+.rewards-pack-info {
+  min-width: 0;
+}
+
+.rewards-pack-info h4 {
+  margin: 3px 0;
+  color: var(--charcoal);
+  font-size: 1rem;
+}
+
+.rewards-pack-info > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.rewards-pack-info .rewards-pack-progress {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.rewards-pack-button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 10px;
+  color: var(--on-accent);
+  background: var(--green);
+  border: 1px solid var(--green);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rewards-pack-button:disabled {
+  color: var(--disabled-text);
+  background: var(--soft);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+.rewards-pack-button:focus-visible {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 2px;
+}
+
+.rewards-status {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  color: var(--olive);
+  font-weight: 600;
+}
+
+.collectible-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.collectible-card {
+  overflow: hidden;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.collectible-card.is-locked {
+  opacity: 0.76;
+}
+
+.collectible-card.is-unlocked {
+  border-color: var(--olive);
+}
+
 .collectible-art {
   display: grid;
-  min-height: 132px;
+  min-height: 94px;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 10px;
 }
 
 .collectible-art span {
@@ -1180,7 +1552,7 @@ main {
 }
 
 .collectible-info {
-  padding: 14px 4px 2px;
+  padding: 10px 3px 2px;
 }
 
 .collectible-edition {
@@ -1193,7 +1565,7 @@ main {
 .collectible-info h4 {
   margin: 4px 0 2px;
   color: var(--charcoal);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 650;
 }
 
@@ -1207,7 +1579,7 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 8px;
   color: var(--muted);
   font-size: 0.8rem;
 }
@@ -1553,6 +1925,22 @@ main {
   text-align: right;
 }
 
+@media (max-width: 760px) {
+  #tracker-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .calendar-layout.has-planner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendar-tracker {
+    min-height: auto;
+  }
+}
+
 @media (max-width: 600px) {
   body {
     padding-left: 0;
@@ -1603,20 +1991,37 @@ main {
     min-height: auto;
   }
 
-  #tracker-page .water-tracker,
-  #tracker-page .exercise-tracker {
+  #tracker-page .water-tracker {
     min-height: auto;
   }
 
   .water-tracker,
-  .exercise-tracker,
   .daily-reflection-tracker,
   .calendar-tracker {
     padding: 22px 18px;
   }
 
+  #tracker-page .water-tracker,
+  #tracker-page .checkin-card,
+  #tracker-page .daily-reflection-tracker {
+    padding: 22px 18px;
+  }
+
+  .checkin-date-picker {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   .calendar-tracker {
     min-height: calc(100vh - 90px);
+  }
+
+  .calendar-layout.has-planner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .daily-planner {
+    padding: 22px 18px;
   }
 
   .personalization-card,
@@ -1666,6 +2071,15 @@ main {
 
   .calendar-day {
     min-height: 48px;
+  }
+
+  .planner-entry {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .planner-entry-actions {
+    align-self: flex-end;
   }
 
   .water-drops {
