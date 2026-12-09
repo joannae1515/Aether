@@ -5,7 +5,6 @@ const now = new Date();
 const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 const rewardStorageKey = "aether-rewards";
 const rewardsPackCost = 20;
-const plannerRewardDailyLimit = 20;
 const collectiblePacks = [
   {
     id: "winter",
@@ -108,22 +107,13 @@ function saveRewardData() {
   localStorage.setItem(rewardStorageKey, JSON.stringify(rewardData));
 }
 
-function awardPointsOnce(eventKey, points, date, isPlannerReward = false) {
+function awardPointsOnce(eventKey, points) {
+  rewardData = loadRewardData();
   if (Object.hasOwn(rewardData.awarded, eventKey)) {
     return false;
   }
 
   rewardData.awarded[eventKey] = true;
-  if (isPlannerReward) {
-    const pointsAwardedToday = Number(rewardData.plannerPointsByDate[date]) || 0;
-    if (pointsAwardedToday >= plannerRewardDailyLimit) {
-      saveRewardData();
-      renderRewards();
-      return false;
-    }
-    rewardData.plannerPointsByDate[date] = pointsAwardedToday + points;
-  }
-
   rewardData.points += points;
   saveRewardData();
   renderRewards();
@@ -131,7 +121,7 @@ function awardPointsOnce(eventKey, points, date, isPlannerReward = false) {
 }
 
 function awardPlannerPoints(date, plannerItemId) {
-  awardPointsOnce(`planner:${date}:${plannerItemId}`, 5, date, true);
+  awardPointsOnce(`planner:${date}:${plannerItemId}`, 3);
 }
 
 function createPlannerItemId() {
@@ -212,7 +202,7 @@ function renderRewards() {
       itemInfo.className = "collectible-info";
       itemEdition.className = "collectible-edition";
       itemEdition.textContent = pack.edition;
-      itemName.textContent = collectible.name;
+      itemName.textContent = isCollected ? collectible.name : "Unrevealed collectible";
       itemStatus.className = "collectible-status";
       itemStatus.textContent = isCollected
         ? `✓ Collected${copies > 1 ? ` · ×${copies}` : ""}`
@@ -273,8 +263,21 @@ const waterSaveButton = document.querySelector("#water-save-button");
 const waterSaveStatus = document.querySelector("#water-save-status");
 const waterStorageKey = "health-tracker-water-cups";
 const waterDailyStorageKey = "health-tracker-water-cups-by-date";
+const waterSubmissionStorageKey = "health-tracker-water-submission";
 const waterDailyMigrationKey = "health-tracker-water-daily-migrated";
+const waterRewardCupThreshold = 8;
 const savedWaterByDate = JSON.parse(localStorage.getItem(waterDailyStorageKey) || "{}");
+let waterDate = today;
+let savedWaterSubmission = JSON.parse(localStorage.getItem(waterSubmissionStorageKey) || "null");
+let waterSubmission = savedWaterSubmission &&
+  typeof savedWaterSubmission === "object" &&
+  savedWaterSubmission.date === waterDate &&
+  Number.isInteger(savedWaterSubmission.cups) &&
+  savedWaterSubmission.cups >= 0 &&
+  savedWaterSubmission.cups <= waterDrops.length &&
+  typeof savedWaterSubmission.rewarded === "boolean"
+  ? savedWaterSubmission
+  : null;
 const hasSavedWaterForToday = savedWaterByDate &&
   typeof savedWaterByDate === "object" &&
   !Array.isArray(savedWaterByDate) &&
@@ -289,11 +292,15 @@ cupsDrunk = Math.min(Math.max(Math.floor(cupsDrunk), 0), waterDrops.length);
 localStorage.setItem(waterDailyMigrationKey, "true");
 
 function updateWaterTracker() {
+  const isSubmitted = Boolean(waterSubmission) ||
+    Object.hasOwn(rewardData.awarded, `water-save:${waterDate}`);
+
   waterDrops.forEach((drop, index) => {
     const isFilled = index < cupsDrunk;
     drop.classList.toggle("is-filled", isFilled);
     drop.setAttribute("aria-pressed", String(isFilled));
     drop.setAttribute("aria-label", `Cup ${index + 1}, ${isFilled ? "filled" : "empty"}`);
+    drop.disabled = isSubmitted;
   });
 
   waterCount.textContent = `${cupsDrunk} of ${waterDrops.length} cups tracked`;
@@ -303,35 +310,113 @@ function updateWaterTracker() {
     !Array.isArray(savedWaterByDate)
     ? savedWaterByDate
     : {};
-  savedWater[today] = cupsDrunk;
+  savedWater[waterDate] = cupsDrunk;
   localStorage.setItem(waterDailyStorageKey, JSON.stringify(savedWater));
+}
+
+function loadWaterSubmission(date) {
+  const saved = JSON.parse(localStorage.getItem(waterSubmissionStorageKey) || "null");
+  return saved &&
+    typeof saved === "object" &&
+    saved.date === date &&
+    Number.isInteger(saved.cups) &&
+    saved.cups >= 0 &&
+    saved.cups <= waterDrops.length &&
+    typeof saved.rewarded === "boolean"
+    ? saved
+    : null;
+}
+
+function refreshWaterTrackerDay() {
+  const currentDate = dateKey(new Date());
+  if (currentDate === waterDate) {
+    return;
+  }
+
+  waterDate = currentDate;
+  const hasSavedWater = savedWaterByDate &&
+    typeof savedWaterByDate === "object" &&
+    !Array.isArray(savedWaterByDate) &&
+    Number.isFinite(savedWaterByDate[waterDate]);
+  cupsDrunk = hasSavedWater ? Number(savedWaterByDate[waterDate]) : 0;
+  cupsDrunk = Math.min(Math.max(Math.floor(cupsDrunk), 0), waterDrops.length);
+  waterSubmission = loadWaterSubmission(waterDate);
+  updateWaterTracker();
+  updateWaterSaveReward();
 }
 
 waterDrops.forEach((drop, index) => {
   drop.addEventListener("click", () => {
+    refreshWaterTrackerDay();
+    if (drop.disabled) {
+      return;
+    }
     cupsDrunk = index < cupsDrunk ? index : index + 1;
     updateWaterTracker();
   });
 });
 
 function updateWaterSaveReward() {
-  const alreadySaved = Object.hasOwn(rewardData.awarded, `water-save:${today}`);
-  waterSaveButton.disabled = alreadySaved;
-  waterSaveStatus.textContent = alreadySaved
-    ? "You earned 5 points for your water intake today."
-    : "";
+  savedWaterSubmission = JSON.parse(localStorage.getItem(waterSubmissionStorageKey) || "null");
+  waterSubmission = savedWaterSubmission &&
+    typeof savedWaterSubmission === "object" &&
+    savedWaterSubmission.date === waterDate &&
+    Number.isInteger(savedWaterSubmission.cups) &&
+    savedWaterSubmission.cups >= 0 &&
+    savedWaterSubmission.cups <= waterDrops.length &&
+    typeof savedWaterSubmission.rewarded === "boolean"
+    ? savedWaterSubmission
+    : null;
+
+  const previouslyAwarded = Object.hasOwn(rewardData.awarded, `water-save:${waterDate}`);
+  if (waterSubmission?.rewarded && !previouslyAwarded) {
+    awardPointsOnce(`water-save:${waterDate}`, 5);
+  }
+  waterSaveButton.disabled = Boolean(waterSubmission) || previouslyAwarded;
+  if (waterSubmission) {
+    waterSaveStatus.textContent = waterSubmission.rewarded
+      ? `Submitted: ${waterSubmission.cups} cups. You earned 5 points.`
+      : `Submitted: ${waterSubmission.cups} cups. At least ${waterRewardCupThreshold} are needed to earn points.`;
+  } else {
+    waterSaveStatus.textContent = previouslyAwarded
+      ? "Your water intake was already submitted today."
+      : "";
+  }
 }
 
 waterSaveButton.addEventListener("click", () => {
-  const earnedPoints = awardPointsOnce(`water-save:${today}`, 5);
-  if (earnedPoints) {
-    waterSaveStatus.textContent = "Water intake saved. You earned 5 points!";
+  refreshWaterTrackerDay();
+  updateWaterSaveReward();
+  if (waterSaveButton.disabled) {
+    return;
+  }
+
+  waterSubmission = {
+    date: waterDate,
+    cups: cupsDrunk,
+    rewarded: cupsDrunk >= waterRewardCupThreshold
+  };
+  localStorage.setItem(waterSubmissionStorageKey, JSON.stringify(waterSubmission));
+  updateWaterTracker();
+
+  if (waterSubmission.rewarded) {
+    awardPointsOnce(`water-save:${waterDate}`, 5);
   }
   updateWaterSaveReward();
 });
 
 updateWaterTracker();
 updateWaterSaveReward();
+window.setInterval(() => {
+  refreshWaterTrackerDay();
+  refreshDailyReflectionDay();
+}, 60_000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    refreshWaterTrackerDay();
+    refreshDailyReflectionDay();
+  }
+});
 
 const reflectionStorageKey = "health-tracker-daily-reflections";
 const savedReflectionData = JSON.parse(localStorage.getItem(reflectionStorageKey) || "[]");
@@ -341,6 +426,7 @@ let openReflectionDate = null;
 const reflectionForm = document.querySelector("#reflection-form");
 const reflectionDateLabel = document.querySelector("#reflection-date");
 const reflectionSaveButton = document.querySelector("#reflection-save-button");
+const reflectionLockButton = document.querySelector("#reflection-lock-button");
 const reflectionCancelButton = document.querySelector("#reflection-cancel-edit");
 const reflectionStatus = document.querySelector("#reflection-status");
 const reflectionHistoryList = document.querySelector("#reflection-history-list");
@@ -349,6 +435,7 @@ const reflectionDialog = document.querySelector("#reflection-dialog");
 const reflectionDialogDate = document.querySelector("#reflection-dialog-date");
 const reflectionDialogMood = document.querySelector("#reflection-dialog-mood");
 const reflectionDialogDetails = document.querySelector("#reflection-dialog-details");
+let reflectionCurrentDate = today;
 
 function formatReflectionDate(date) {
   return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
@@ -367,6 +454,32 @@ function saveReflections() {
   localStorage.setItem(reflectionStorageKey, JSON.stringify(reflections));
 }
 
+function getReflectionDraft(date) {
+  return {
+    date,
+    mood: getReflection(date)?.mood || "",
+    energy: reflectionForm.querySelector("#reflection-energy").value.trim(),
+    experience: reflectionForm.querySelector("#reflection-experience").value.trim(),
+    goal: reflectionForm.querySelector("#reflection-goal").value.trim()
+  };
+}
+
+function hasWrittenReflection(reflection) {
+  return Boolean(reflection.energy || reflection.experience || reflection.goal);
+}
+
+function updateReflectionLockButton() {
+  const isToday = editingReflectionDate === reflectionCurrentDate;
+  const hasSubmitted = Object.hasOwn(rewardData.awarded, `reflection:${reflectionCurrentDate}`);
+  const hasContent = hasWrittenReflection(getReflectionDraft(editingReflectionDate));
+
+  reflectionLockButton.hidden = !isToday;
+  reflectionLockButton.disabled = !isToday || hasSubmitted || !hasContent;
+  reflectionLockButton.textContent = hasSubmitted
+    ? "Reflection locked for today"
+    : "Lock in reflection · earn 10 points";
+}
+
 function setReflectionForm(date) {
   const reflection = getReflection(date);
   editingReflectionDate = date;
@@ -375,8 +488,9 @@ function setReflectionForm(date) {
   reflectionForm.querySelector("#reflection-energy").value = reflection?.energy || "";
   reflectionForm.querySelector("#reflection-experience").value = reflection?.experience || "";
   reflectionForm.querySelector("#reflection-goal").value = reflection?.goal || "";
-  reflectionCancelButton.hidden = date === today;
-  reflectionSaveButton.textContent = date === today ? "Save Reflection" : "Save Changes";
+  reflectionCancelButton.hidden = date === reflectionCurrentDate;
+  reflectionSaveButton.textContent = date === reflectionCurrentDate ? "Save Reflection" : "Save Changes";
+  updateReflectionLockButton();
 }
 
 function renderReflectionHistory() {
@@ -441,14 +555,8 @@ function openReflection(date) {
 reflectionForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const savedDate = editingReflectionDate;
-  const reflection = {
-    date: savedDate,
-    mood: getReflection(savedDate)?.mood || "",
-    energy: reflectionForm.querySelector("#reflection-energy").value.trim(),
-    experience: reflectionForm.querySelector("#reflection-experience").value.trim(),
-    goal: reflectionForm.querySelector("#reflection-goal").value.trim()
-  };
-  const hasReflectionAnswer = Boolean(reflection.energy || reflection.experience || reflection.goal);
+  const reflection = getReflectionDraft(savedDate);
+  const hasReflectionAnswer = hasWrittenReflection(reflection);
   if (!hasReflectionAnswer && !reflection.mood) {
     reflectionStatus.textContent = "Add a note whenever you feel like saving a reflection.";
     return;
@@ -463,20 +571,64 @@ reflectionForm.addEventListener("submit", (event) => {
 
   saveReflections();
   renderReflectionHistory();
-  let earnedReflectionPoints = false;
-  if (hasReflectionAnswer) {
-    earnedReflectionPoints = awardPointsOnce(`reflection:${savedDate}`, 10);
-  }
-  setReflectionForm(today);
-  reflectionStatus.textContent = earnedReflectionPoints
-    ? "Your reflection was saved and you earned 10 points."
-    : savedDate === today
+  setReflectionForm(reflectionCurrentDate);
+  reflectionStatus.textContent = savedDate === reflectionCurrentDate
     ? "Your reflection was saved for today."
     : `Your reflection for ${formatReflectionDate(savedDate)} was updated.`;
 });
 
+reflectionForm.querySelectorAll("textarea").forEach((input) => {
+  input.addEventListener("input", updateReflectionLockButton);
+});
+
+reflectionLockButton.addEventListener("click", () => {
+  const currentDate = dateKey(new Date());
+  if (currentDate !== reflectionCurrentDate) {
+    reflectionCurrentDate = currentDate;
+    setReflectionForm(currentDate);
+  }
+  rewardData = loadRewardData();
+  updateReflectionLockButton();
+  if (reflectionLockButton.disabled || editingReflectionDate !== currentDate) {
+    return;
+  }
+
+  const reflection = getReflectionDraft(currentDate);
+  if (!hasWrittenReflection(reflection)) {
+    updateReflectionLockButton();
+    return;
+  }
+
+  const existingIndex = reflections.findIndex((entry) => entry.date === currentDate);
+  if (existingIndex === -1) {
+    reflections.push(reflection);
+  } else {
+    reflections[existingIndex] = reflection;
+  }
+  saveReflections();
+  renderReflectionHistory();
+
+  if (awardPointsOnce(`reflection:${currentDate}`, 10)) {
+    reflectionStatus.textContent = "Your reflection is locked in. You earned 10 points.";
+  } else {
+    reflectionStatus.textContent = "Your reflection was already locked in today.";
+  }
+  updateReflectionLockButton();
+});
+
+function refreshDailyReflectionDay() {
+  const currentDate = dateKey(new Date());
+  if (currentDate === reflectionCurrentDate) {
+    return;
+  }
+
+  reflectionCurrentDate = currentDate;
+  setReflectionForm(currentDate);
+  reflectionStatus.textContent = "";
+}
+
 reflectionCancelButton.addEventListener("click", () => {
-  setReflectionForm(today);
+  setReflectionForm(reflectionCurrentDate);
   reflectionStatus.textContent = "";
 });
 
@@ -501,7 +653,7 @@ document.querySelector("#reflection-dialog-delete").addEventListener("click", ()
   renderReflectionHistory();
   reflectionDialog.close();
   if (editingReflectionDate === date) {
-    setReflectionForm(today);
+    setReflectionForm(reflectionCurrentDate);
   }
   reflectionStatus.textContent = `Your reflection for ${formatReflectionDate(date)} was deleted.`;
 });
@@ -510,7 +662,7 @@ document.querySelector("#reflection-dialog-close").addEventListener("click", () 
   reflectionDialog.close();
 });
 
-setReflectionForm(today);
+setReflectionForm(reflectionCurrentDate);
 renderReflectionHistory();
 
 const calendarGrid = document.querySelector("#calendar-grid");
@@ -764,12 +916,8 @@ function updatePlannerActivityCompletion(index, completed) {
   if (!activity) {
     return;
   }
-  const wasCompleted = activity.completed;
   activity.completed = completed;
   saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
-  if (!wasCompleted && completed) {
-    awardPlannerPoints(selectedCalendarDate, activity.id);
-  }
   renderActivitySummary(selectedCheckinDate);
 }
 
@@ -2240,13 +2388,113 @@ const rewardsPage = document.querySelector("#rewards-page");
 const settingsPage = document.querySelector("#settings-page");
 const colorModePage = document.querySelector("#color-mode-page");
 const personalizationPage = document.querySelector("#personalization-page");
+const resetAppPage = document.querySelector("#reset-app-page");
+const resetConfirmationPage = document.querySelector("#reset-confirmation-page");
+const pointsGuidePage = document.querySelector("#points-guide-page");
 const pageButtons = document.querySelectorAll("[data-page]");
 const pageBackButtons = document.querySelectorAll("[data-back]");
 let currentPage = "";
 const pageHistory = [];
 
+function renderHome() {
+  const welcomeMessage = document.querySelector("#home-welcome-message");
+  const preferredActivity = Array.isArray(personalizationAnswers.activities)
+    ? personalizationAnswers.activities[0]
+    : "";
+  const preferredInterest = Array.isArray(personalizationAnswers.interests)
+    ? personalizationAnswers.interests[0]
+    : "";
+  const focus = preferredActivity || preferredInterest;
+  welcomeMessage.textContent = focus
+    ? `Ready to make room for ${focus.toLowerCase()} today?`
+    : "Your day, your pace. Choose what feels good today.";
+
+  const dateElement = document.querySelector("#home-today-date");
+  dateElement.dateTime = today;
+  dateElement.textContent = now.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric"
+  });
+
+  const plans = getCalendarPlans();
+  const dailyPlan = getDailyPlan(plans, today);
+  const activities = [
+    ...dailyPlan.exercises.map((exercise) => ({
+      name: exercise.name,
+      detail: "Exercise",
+      completed: exercise.completed,
+      time: ""
+    })),
+    ...dailyPlan.activities.map((activity) => ({
+      name: activity.name,
+      detail: activity.time,
+      completed: activity.completed,
+      time: activity.time
+    }))
+  ];
+  const upcoming = activities.filter((activity) => !activity.completed);
+  const completed = activities.filter((activity) => activity.completed);
+  upcoming.sort((first, second) => first.time && second.time ? first.time.localeCompare(second.time) : 0);
+
+  function renderActivityList(items, listId, emptyId) {
+    const list = document.querySelector(listId);
+    const empty = document.querySelector(emptyId);
+    list.replaceChildren();
+    empty.hidden = items.length > 0;
+
+    items.forEach((activity) => {
+      const item = document.createElement("li");
+      const details = document.createElement("div");
+      const name = document.createElement("strong");
+      const meta = document.createElement("span");
+      const status = document.createElement("span");
+
+      item.className = "home-activity-item";
+      name.textContent = activity.name;
+      meta.textContent = activity.detail;
+      status.className = "home-activity-status";
+      status.textContent = activity.completed ? "Done" : "Planned";
+      details.append(name, meta);
+      item.append(details, status);
+      list.append(item);
+    });
+  }
+
+  renderActivityList(upcoming, "#home-upcoming-list", "#home-upcoming-empty");
+  renderActivityList(completed, "#home-completed-list", "#home-completed-empty");
+
+  const progress = document.querySelector("#home-activity-progress");
+  const progressLabel = document.querySelector("#home-activity-progress-label");
+  const progressCaption = document.querySelector("#home-activity-progress-caption");
+  const completedCount = completed.length;
+  progress.max = Math.max(activities.length, 1);
+  progress.value = completedCount;
+  progressLabel.textContent = activities.length === 0
+    ? "No activities planned yet"
+    : `${completedCount} of ${activities.length} activities completed`;
+  progressCaption.textContent = activities.length === 0
+    ? "Add a plan whenever you like."
+    : upcoming.length === 0
+      ? "You completed everything on today's plan. Nice work!"
+      : completedCount === 0
+        ? "Your plan is ready when you are."
+        : "Keep going at your own pace.";
+
+  const homeWaterCount = document.querySelector("#home-water-count");
+  const waterProgress = document.querySelector("#home-water-progress");
+  homeWaterCount.textContent = `${cupsDrunk} of ${waterDrops.length}`;
+  waterProgress.max = waterDrops.length;
+  waterProgress.value = cupsDrunk;
+  document.querySelector("#home-rewards-points").textContent = String(rewardData.points);
+}
+
 function showPage(pageName, recordHistory = true) {
   if (pageName === currentPage) {
+    if (pageName === "home") {
+      renderHome();
+    }
     return;
   }
 
@@ -2262,6 +2510,9 @@ function showPage(pageName, recordHistory = true) {
   settingsPage.hidden = pageName !== "settings";
   colorModePage.hidden = pageName !== "color-mode";
   personalizationPage.hidden = pageName !== "personalization";
+  resetAppPage.hidden = pageName !== "reset-app";
+  resetConfirmationPage.hidden = pageName !== "reset-confirmation";
+  pointsGuidePage.hidden = pageName !== "points-guide";
   currentPage = pageName;
 
   pageButtons.forEach((button) => {
@@ -2285,6 +2536,9 @@ function showPage(pageName, recordHistory = true) {
   if (pageName === "tracker") {
     renderDailyCheckins();
   }
+  if (pageName === "home") {
+    renderHome();
+  }
 }
 
 function goBack() {
@@ -2294,12 +2548,79 @@ function goBack() {
 
 pageButtons.forEach((button) => {
   button.addEventListener("click", () => {
+    if (button.dataset.openPlanner === "true") {
+      selectedCalendarDate = today;
+      calendarDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      plannerOpen = true;
+    }
     showPage(button.dataset.page);
   });
 });
 
 pageBackButtons.forEach((button) => {
   button.addEventListener("click", goBack);
+});
+
+document.querySelector("#reset-app-start").addEventListener("click", () => {
+  showPage("reset-confirmation");
+});
+
+document.querySelector("#reset-app-cancel").addEventListener("click", goBack);
+
+document.querySelector("#reset-app-confirm").addEventListener("click", () => {
+  [
+    rewardStorageKey,
+    waterStorageKey,
+    waterDailyStorageKey,
+    waterSubmissionStorageKey,
+    reflectionStorageKey,
+    calendarStorageKey,
+    checkinStorageKey,
+    personalizationStorageKey,
+    "health-tracker-daily-exercises"
+  ].forEach((key) => localStorage.removeItem(key));
+
+  rewardData = createEmptyRewardData();
+  saveRewardData();
+  renderRewards();
+  cupsDrunk = 0;
+  waterSubmission = null;
+  savedWaterSubmission = null;
+  if (savedWaterByDate && typeof savedWaterByDate === "object" && !Array.isArray(savedWaterByDate)) {
+    Object.keys(savedWaterByDate).forEach((date) => delete savedWaterByDate[date]);
+  }
+  updateWaterTracker();
+  updateWaterSaveReward();
+
+  reflections = [];
+  openReflectionDate = null;
+  if (reflectionDialog.open) {
+    reflectionDialog.close();
+  }
+  reflectionCurrentDate = dateKey(new Date());
+  setReflectionForm(reflectionCurrentDate);
+  renderReflectionHistory();
+  reflectionStatus.textContent = "";
+
+  selectedCalendarDate = today;
+  selectedCheckinDate = today;
+  calendarDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  plannerOpen = false;
+  cancelPlannerExerciseEdit();
+  cancelPlannerActivityEdit();
+  renderCalendar();
+  renderDailyCheckins();
+  document.querySelector("#rewards-status").textContent = "";
+
+  Object.keys(personalizationAnswers).forEach((key) => delete personalizationAnswers[key]);
+  personalizationStep = 0;
+  personalizationCompleted = false;
+  personalizationError = "";
+  savePersonalization();
+  renderPersonalization();
+
+  pageHistory.length = 0;
+  showPage("home", false);
 });
 
 function migrateLegacyTrackerData() {
@@ -2391,22 +2712,6 @@ function migrateLegacyTrackerData() {
           rewardData.awarded[`planner:${date}:${item.id}`] = true;
         }
       });
-    });
-    reflections.forEach((reflection) => {
-      if (
-        reflection &&
-        typeof reflection === "object" &&
-        typeof reflection.date === "string" &&
-        (reflection.energy || reflection.experience || reflection.goal)
-      ) {
-        const reflectionEventKey = `reflection:${reflection.date}`;
-        if (!Object.hasOwn(rewardData.awarded, reflectionEventKey)) {
-          rewardData.awarded[reflectionEventKey] = true;
-          if (reflection.date === today) {
-            rewardData.points += 10;
-          }
-        }
-      }
     });
     localStorage.setItem(completedEntryMigrationKey, "true");
     saveRewardData();

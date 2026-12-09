@@ -21,7 +21,134 @@
   </aside>
 
   <main>
-    <section class="app-page" id="home-page" aria-label="Home page"></section>
+    <section class="app-page home-page" id="home-page" aria-labelledby="home-greeting">
+      <div class="home-dashboard">
+        <header class="home-welcome">
+          <div>
+            <p class="personalization-eyebrow">YOUR WELLNESS SPACE</p>
+            <h2 id="home-greeting">Welcome back</h2>
+            <p class="home-welcome-message" id="home-welcome-message">Your day, your pace.</p>
+            <time class="home-date" id="home-today-date"></time>
+          </div>
+          <button class="home-personalization-link" type="button" data-page="personalization">
+            <span aria-hidden="true">◉</span>
+            Personalisation
+          </button>
+        </header>
+
+        <section class="home-section" aria-labelledby="home-overview-heading">
+          <div class="home-section-heading">
+            <div>
+              <p class="personalization-eyebrow">A GENTLE CHECK-IN</p>
+              <h2 id="home-overview-heading">Today at a glance</h2>
+            </div>
+            <button class="home-text-link" type="button" data-page="calendar" data-open-planner="true">
+              Open Daily Planner <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <div class="home-overview-grid">
+            <article class="home-summary-card home-progress-card">
+              <span class="home-card-icon" aria-hidden="true">✓</span>
+              <div>
+                <h3>Today's progress</h3>
+                <p id="home-activity-progress-label">No activities planned yet</p>
+              </div>
+              <progress id="home-activity-progress" max="1" value="0" aria-label="Today's activity progress"></progress>
+              <p class="home-progress-caption" id="home-activity-progress-caption">Add a plan whenever you like.</p>
+            </article>
+
+            <article class="home-summary-card home-water-card">
+              <span class="home-card-icon" aria-hidden="true">⌁</span>
+              <div>
+                <h3>Water intake</h3>
+                <p><strong id="home-water-count">0 of 9</strong> cups today</p>
+              </div>
+              <progress id="home-water-progress" max="9" value="0" aria-label="Today's water intake"></progress>
+              <button class="home-inline-link" type="button" data-page="tracker">Open Health Tracker <span aria-hidden="true">→</span></button>
+            </article>
+          </div>
+
+          <article class="home-summary-card home-calendar-card">
+            <div class="home-card-heading">
+              <div>
+                <span class="home-card-icon" aria-hidden="true">▦</span>
+                <h3>Today's activities</h3>
+              </div>
+              <button class="home-inline-link" type="button" data-page="calendar" data-open-planner="true">View planner <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="home-activity-columns">
+              <section aria-labelledby="home-upcoming-heading">
+                <h4 id="home-upcoming-heading">Up next</h4>
+                <p class="home-activity-empty" id="home-upcoming-empty">Nothing planned yet. You can add activities in your planner.</p>
+                <ul class="home-activity-list" id="home-upcoming-list"></ul>
+              </section>
+              <section aria-labelledby="home-completed-heading">
+                <h4 id="home-completed-heading">Completed</h4>
+                <p class="home-activity-empty" id="home-completed-empty">Your completed activities will show here.</p>
+                <ul class="home-activity-list" id="home-completed-list"></ul>
+              </section>
+            </div>
+          </article>
+        </section>
+
+        <section class="home-section" aria-labelledby="home-quick-access-heading">
+          <div class="home-section-heading">
+            <div>
+              <p class="personalization-eyebrow">PICK UP WHERE YOU LEFT OFF</p>
+              <h2 id="home-quick-access-heading">Quick access</h2>
+            </div>
+          </div>
+          <div class="home-quick-access-grid">
+            <button class="home-quick-card" type="button" data-page="calendar" data-open-planner="true">
+              <span class="home-quick-icon" aria-hidden="true">▦</span>
+              <strong>Calendar &amp; planner</strong>
+              <span>See your schedule</span>
+            </button>
+            <button class="home-quick-card" type="button" data-page="exercise-library">
+              <span class="home-quick-icon" aria-hidden="true">↗</span>
+              <strong>Exercise Library</strong>
+              <span>Explore movement ideas</span>
+            </button>
+            <button class="home-quick-card" type="button" data-page="tracker">
+              <span class="home-quick-icon" aria-hidden="true">⌁</span>
+              <strong>Health Tracker</strong>
+              <span>Check in with yourself</span>
+            </button>
+            <button class="home-quick-card" type="button" data-page="rewards">
+              <span class="home-quick-icon" aria-hidden="true">✦</span>
+              <strong>Rewards &amp; collectables</strong>
+              <span>See what you can collect</span>
+            </button>
+            <button class="home-quick-card" type="button" data-page="personalization">
+              <span class="home-quick-icon" aria-hidden="true">◉</span>
+              <strong>Personalisation</strong>
+              <span>Update your preferences</span>
+            </button>
+            <button class="home-quick-card" type="button" data-page="settings">
+              <span class="home-quick-icon" aria-hidden="true">⚙</span>
+              <strong>Settings</strong>
+              <span>Choose app options</span>
+            </button>
+            <button class="home-quick-card" type="button" data-page="color-mode">
+              <span class="home-quick-icon" aria-hidden="true">◐</span>
+              <strong>Color mode</strong>
+              <span>Change light or dark mode</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="home-rewards-card" aria-labelledby="home-rewards-heading">
+          <div class="home-rewards-symbol" aria-hidden="true">✦</div>
+          <div>
+            <p class="personalization-eyebrow">LITTLE STEPS ADD UP</p>
+            <h2 id="home-rewards-heading">Your rewards</h2>
+            <p><strong id="home-rewards-points">0</strong> points ready to use</p>
+          </div>
+          <button class="home-rewards-link" type="button" data-page="rewards">Explore rewards <span aria-hidden="true">→</span></button>
+        </section>
+      </div>
+    </section>
 
     <section class="app-page" id="tracker-page" aria-labelledby="health-tracker-heading" hidden>
       <div class="page-header">
@@ -32,8 +159,8 @@
         </div>
       </div>
       <section class="water-tracker" aria-labelledby="water-heading">
-      <h2 id="water-heading">Water intake</h2>
-      <p class="water-instructions">Tap a droplet for each cup of water you drink.</p>
+      <h2 id="water-heading"><span class="tracker-section-icon water-icon" aria-hidden="true">⌁</span>Water intake</h2>
+      <p class="water-instructions">Tap each drop as you drink.</p>
       <div class="water-drops" role="group" aria-label="Water cups">
         <button class="water-drop" type="button" aria-label="Cup 1, empty" aria-pressed="false">
           <svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C12 10 4 18 4 25a12 12 0 0 0 24 0C28 18 20 10 16 2Z" /></svg>
@@ -64,13 +191,17 @@
         </button>
       </div>
       <p class="water-count" aria-live="polite">0 of 9 cups tracked</p>
+      <p class="water-submit-reminder">
+        <span aria-hidden="true">i</span>
+        Only submit at the end of the day, after you've finished tracking all the water you've had. Your submission cannot be changed after saving.
+      </p>
       <button class="water-save-button" id="water-save-button" type="button">Save water intake</button>
       <p class="water-save-status" id="water-save-status" role="status" aria-live="polite"></p>
       </section>
 
         <section class="checkin-card mood-tracker" aria-labelledby="mood-heading">
-          <h2 id="mood-heading">Mood Tracker</h2>
-          <p class="checkin-intro">Choose the mood that fits today, if you like.</p>
+          <h2 id="mood-heading"><span class="tracker-section-icon mood-icon" aria-hidden="true">◡</span>Mood Tracker</h2>
+          <p class="checkin-intro">How are you feeling today?</p>
           <form id="mood-form" class="checkin-form">
             <fieldset class="mood-options">
               <legend class="visually-hidden">Choose a mood</legend>
@@ -94,10 +225,10 @@
         </section>
 
         <section class="checkin-card sleep-tracker" aria-labelledby="sleep-heading">
-          <h2 id="sleep-heading">Sleep Check-in</h2>
-          <p class="checkin-intro">Add an estimate, if you want to.</p>
+          <h2 id="sleep-heading"><span class="tracker-section-icon sleep-icon" aria-hidden="true">☾</span>Sleep Check-in</h2>
+          <p class="checkin-intro">A quick check-in about your sleep.</p>
           <form id="sleep-form" class="checkin-form">
-            <label for="sleep-duration">Approximate sleep duration (hours)</label>
+            <label for="sleep-duration">Sleep (hours)</label>
             <input id="sleep-duration" name="duration" type="number" min="0" max="24" step="0.5" placeholder="For example, 8">
             <fieldset class="rested-options">
               <legend>How rested do you feel?</legend>
@@ -121,10 +252,10 @@
         </section>
 
         <section class="checkin-card gratitude-tracker" aria-labelledby="gratitude-heading">
-          <h2 id="gratitude-heading">Gratitude Corner</h2>
-          <p class="checkin-intro">Write one thing you feel grateful for, if something comes to mind.</p>
+          <h2 id="gratitude-heading"><span class="tracker-section-icon gratitude-icon" aria-hidden="true">✿</span>Gratitude Corner</h2>
+          <p class="checkin-intro">Note something you appreciate.</p>
           <form id="gratitude-form" class="checkin-form">
-            <label for="gratitude-note">Today I'm grateful for</label>
+            <label for="gratitude-note">I'm grateful for</label>
             <textarea id="gratitude-note" name="gratitude" maxlength="1000" rows="3" placeholder="It can be something big or small."></textarea>
             <div class="checkin-actions">
               <button class="checkin-save-button" type="submit">Save gratitude</button>
@@ -140,15 +271,15 @@
         </section>
 
         <section class="checkin-card activity-summary" aria-labelledby="activity-summary-heading">
-          <h2 id="activity-summary-heading">Activity Summary</h2>
-          <p class="checkin-intro">From your Calendar for this date.</p>
+          <h2 id="activity-summary-heading"><span class="tracker-section-icon calendar-icon" aria-hidden="true">▦</span>Activity Summary</h2>
+          <p class="checkin-intro">From Calendar for this date.</p>
           <p class="activity-summary-empty" id="activity-summary-empty">No activities are scheduled for this date.</p>
           <ul id="activity-summary-list" class="activity-summary-list" aria-label="Scheduled and completed calendar activities"></ul>
         </section>
 
       <section class="daily-reflection-tracker" aria-labelledby="reflection-heading">
-        <h2 id="reflection-heading">Daily Reflection</h2>
-        <p class="reflection-intro">Write as much or as little as you like. Your entries stay saved on this device.</p>
+        <h2 id="reflection-heading"><span class="tracker-section-icon reflection-icon" aria-hidden="true">✎</span>Daily Reflection</h2>
+        <p class="reflection-intro">Take a little space to reflect. Your entries stay saved on this device.</p>
 
         <form class="reflection-form" id="reflection-form">
           <p class="reflection-date-line">Reflection date: <time id="reflection-date"></time></p>
@@ -168,6 +299,7 @@
 
           <div class="reflection-form-actions">
             <button class="reflection-save-button" type="submit" id="reflection-save-button">Save Reflection</button>
+            <button class="reflection-lock-button" id="reflection-lock-button" type="button" disabled>Lock in reflection · earn 10 points</button>
             <button class="reflection-cancel-button" type="button" id="reflection-cancel-edit" hidden>Cancel editing</button>
           </div>
           <p class="reflection-status" id="reflection-status" role="status" aria-live="polite"></p>
@@ -202,7 +334,7 @@
         <section class="calendar-tracker" aria-labelledby="calendar-heading">
           <div class="calendar-header">
             <button class="calendar-nav-button" id="calendar-prev" type="button" aria-label="Previous month">‹</button>
-            <h2 id="calendar-heading">Calendar</h2>
+            <h2 id="calendar-heading"><span class="section-title-icon calendar-icon" aria-hidden="true">▦</span>Calendar</h2>
             <button class="calendar-nav-button" id="calendar-next" type="button" aria-label="Next month">›</button>
           </div>
           <p class="calendar-month" id="calendar-month" aria-live="polite"></p>
@@ -313,7 +445,7 @@
       <div class="library-shell">
         <header class="library-header">
           <p class="personalization-eyebrow">MOVE AT YOUR OWN PACE</p>
-          <h2 id="exercise-library-title">Exercise Library</h2>
+          <h2 id="exercise-library-title"><span class="section-title-icon library-icon" aria-hidden="true">↗</span>Exercise Library</h2>
           <p>Explore friendly movement ideas and choose what feels right for you.</p>
         </header>
 
@@ -346,12 +478,15 @@
     <section class="app-page rewards-page" id="rewards-page" aria-labelledby="rewards-heading" hidden>
       <header class="rewards-header">
         <p class="personalization-eyebrow">YOUR WELLNESS MILESTONES</p>
-        <h2 id="rewards-heading">Your Collection</h2>
+        <h2 id="rewards-heading"><span class="section-title-icon rewards-icon" aria-hidden="true">✦</span>Your Collection</h2>
         <p>Collect little reminders of the progress you make, one step at a time. Each pack costs 20 points to open.</p>
         <div class="rewards-points" aria-live="polite">
           <span class="rewards-points-mark" aria-hidden="true">✦</span>
           <span><strong id="rewards-points-total">0</strong> points</span>
         </div>
+        <button class="rewards-earning-link" type="button" data-page="points-guide">
+          Check Settings to find out how to earn points <span aria-hidden="true">→</span>
+        </button>
       </header>
 
       <section class="rewards-section" aria-labelledby="unlocked-heading">
@@ -390,6 +525,114 @@
           </span>
           <span class="settings-option-arrow" aria-hidden="true">›</span>
         </button>
+        <button class="settings-option" type="button" data-page="points-guide">
+          <span>
+            <strong>How to earn points</strong>
+            <span>See how to earn rewards fairly</span>
+          </span>
+          <span class="settings-option-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="settings-option reset-app-option" type="button" data-page="reset-app">
+          <span>
+            <strong>Reset App</strong>
+            <span>Permanently clear your saved app data</span>
+          </span>
+          <span class="settings-option-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="app-page" id="points-guide-page" aria-labelledby="points-guide-heading" hidden>
+      <div class="settings-card points-guide-card">
+        <button class="page-back" type="button" data-back>‹ Back</button>
+        <p class="personalization-eyebrow">YOUR REWARDS</p>
+        <h2 id="points-guide-heading">How to earn points</h2>
+        <p class="personalization-intro">Points are earned by completing these activities. Water and reflection rewards become available again on the next calendar day.</p>
+
+        <div class="points-guide-list">
+          <article class="points-guide-item water-guide-item">
+            <span class="points-guide-icon" aria-hidden="true">⌁</span>
+            <div>
+              <h3>Water Intake Tracker <span>+5 points</span></h3>
+              <ul>
+                <li>Drink at least 8 cups of water in a day.</li>
+                <li>Record your water intake in the Health Tracker.</li>
+                <li>Submit your water tracker to earn 5 points.</li>
+                <li>You can submit once per day. Your submission cannot be changed.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="points-guide-item reflection-guide-item">
+            <span class="points-guide-icon" aria-hidden="true">✎</span>
+            <div>
+              <h3>Daily Reflection <span>+10 points</span></h3>
+              <ul>
+                <li>Complete the Daily Reflection in the Health Tracker.</li>
+                <li>Lock in your completed reflection to earn 10 points.</li>
+                <li>You can lock in once per day.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="points-guide-item exercise-guide-item">
+            <span class="points-guide-icon" aria-hidden="true">✓</span>
+            <div>
+              <h3>Exercise Schedule <span>+3 points per task</span></h3>
+              <ul>
+                <li>Complete tasks in the Exercise Schedule in the Calendar's Daily Planner.</li>
+                <li>Earn 3 points for each individual exercise task you complete.</li>
+                <li>Each task can only earn points once, even if you uncheck and complete it again.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="app-page" id="reset-app-page" aria-labelledby="reset-app-heading" hidden>
+      <div class="settings-card reset-app-card">
+        <button class="page-back" type="button" data-back>‹ Back</button>
+        <p class="personalization-eyebrow">CLEAR YOUR SAVED DATA</p>
+        <h2 id="reset-app-heading">Reset App</h2>
+        <p class="personalization-intro">This will permanently remove your saved progress from this device.</p>
+
+        <div class="reset-app-details">
+          <section aria-labelledby="reset-clears-heading">
+            <h3 id="reset-clears-heading">Reset the following</h3>
+            <ul>
+              <li>Points and reward history.</li>
+              <li>All collected items, locking every collectable again.</li>
+              <li>Rewards collection progress.</li>
+              <li>All Calendar entries, scheduled activities, completion statuses and notes.</li>
+              <li>All Health Tracker entries, including water, sleep, mood, gratitude and Daily Reflection.</li>
+              <li>Personalisation preferences, returning them to their defaults.</li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="reset-preserves-heading">
+            <h3 id="reset-preserves-heading">Preserves the following</h3>
+            <ul>
+              <li>Exercise Library content and categories.</li>
+              <li>The four existing collectable packs: Winter, Animal, Flower and Space.</li>
+              <li>App layout, design, navigation and built-in content.</li>
+            </ul>
+          </section>
+        </div>
+
+        <button class="reset-app-button" id="reset-app-start" type="button">Reset App</button>
+      </div>
+    </section>
+
+    <section class="app-page" id="reset-confirmation-page" aria-labelledby="reset-confirmation-heading" hidden>
+      <div class="settings-card reset-app-card reset-confirmation-card">
+        <p class="personalization-eyebrow">FINAL CONFIRMATION</p>
+        <h2 id="reset-confirmation-heading">Are you sure?</h2>
+        <p class="reset-confirmation-message">All your saved user data on this device will be permanently reset. This cannot be undone.</p>
+        <div class="reset-confirmation-actions">
+          <button class="reset-cancel-button" id="reset-app-cancel" type="button">Go back</button>
+          <button class="reset-app-button" id="reset-app-confirm" type="button">Permanently reset app</button>
+        </div>
       </div>
     </section>
 
@@ -421,7 +664,7 @@
       <div class="personalization-card">
         <button class="page-back" type="button" data-back>‹ Back</button>
         <p class="personalization-eyebrow">YOUR WELLNESS PROFILE</p>
-        <h2 id="personalization-heading">Personalisation</h2>
+        <h2 id="personalization-heading"><span class="section-title-icon personalization-icon" aria-hidden="true">◉</span>Personalisation</h2>
         <p class="personalization-intro">A few preferences can help make your wellness experience feel more like you.</p>
 
         <div id="personalization-wizard">
