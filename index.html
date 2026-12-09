@@ -64,6 +64,8 @@
         </button>
       </div>
       <p class="water-count" aria-live="polite">0 of 9 cups tracked</p>
+      <button class="water-save-button" id="water-save-button" type="button">Save water intake</button>
+      <p class="water-save-status" id="water-save-status" role="status" aria-live="polite"></p>
       </section>
 
         <section class="checkin-card mood-tracker" aria-labelledby="mood-heading">
@@ -316,8 +318,14 @@
         </header>
 
         <div id="library-category-view">
-          <h3 class="library-section-title">Choose a category</h3>
-          <div class="library-category-grid" id="library-category-grid"></div>
+          <section class="library-category-section" id="library-your-section">
+            <h3 class="library-section-title">Your Aspects</h3>
+            <div class="library-category-grid" id="library-your-category-grid"></div>
+          </section>
+          <section class="library-category-section" id="library-other-section">
+            <h3 class="library-section-title">Other Aspects</h3>
+            <div class="library-category-grid" id="library-other-category-grid"></div>
+          </section>
         </div>
 
         <section id="library-exercise-view" aria-live="polite" hidden>

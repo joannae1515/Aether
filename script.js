@@ -269,6 +269,8 @@ document.querySelectorAll('input[name="color-mode"]').forEach((input) => {
 
 const waterDrops = document.querySelectorAll(".water-drop");
 const waterCount = document.querySelector(".water-count");
+const waterSaveButton = document.querySelector("#water-save-button");
+const waterSaveStatus = document.querySelector("#water-save-status");
 const waterStorageKey = "health-tracker-water-cups";
 const waterDailyStorageKey = "health-tracker-water-cups-by-date";
 const waterDailyMigrationKey = "health-tracker-water-daily-migrated";
@@ -303,10 +305,6 @@ function updateWaterTracker() {
     : {};
   savedWater[today] = cupsDrunk;
   localStorage.setItem(waterDailyStorageKey, JSON.stringify(savedWater));
-
-  if (cupsDrunk === waterDrops.length) {
-    awardPointsOnce(`water:${today}`, 10);
-  }
 }
 
 waterDrops.forEach((drop, index) => {
@@ -316,7 +314,24 @@ waterDrops.forEach((drop, index) => {
   });
 });
 
+function updateWaterSaveReward() {
+  const alreadySaved = Object.hasOwn(rewardData.awarded, `water-save:${today}`);
+  waterSaveButton.disabled = alreadySaved;
+  waterSaveStatus.textContent = alreadySaved
+    ? "You earned 5 points for your water intake today."
+    : "";
+}
+
+waterSaveButton.addEventListener("click", () => {
+  const earnedPoints = awardPointsOnce(`water-save:${today}`, 5);
+  if (earnedPoints) {
+    waterSaveStatus.textContent = "Water intake saved. You earned 5 points!";
+  }
+  updateWaterSaveReward();
+});
+
 updateWaterTracker();
+updateWaterSaveReward();
 
 const reflectionStorageKey = "health-tracker-daily-reflections";
 const savedReflectionData = JSON.parse(localStorage.getItem(reflectionStorageKey) || "[]");
@@ -1428,6 +1443,9 @@ function savePersonalization() {
     step: personalizationStep,
     completed: personalizationCompleted
   }));
+  if (typeof renderLibraryCategories === "function") {
+    renderLibraryCategories();
+  }
 }
 
 function renderPersonalization() {
@@ -2048,7 +2066,9 @@ const libraryIllustrations = {
 };
 
 const libraryCategoryView = document.querySelector("#library-category-view");
-const libraryCategoryGrid = document.querySelector("#library-category-grid");
+const libraryYourSection = document.querySelector("#library-your-section");
+const libraryYourCategoryGrid = document.querySelector("#library-your-category-grid");
+const libraryOtherCategoryGrid = document.querySelector("#library-other-category-grid");
 const libraryExerciseView = document.querySelector("#library-exercise-view");
 const libraryCategoryTitle = document.querySelector("#library-category-title");
 const libraryCategoryDescription = document.querySelector("#library-category-description");
@@ -2085,9 +2105,31 @@ function createLibraryIllustration(illustrationName, exerciseName) {
 }
 
 function renderLibraryCategories() {
-  libraryCategoryGrid.replaceChildren();
+  libraryYourCategoryGrid.replaceChildren();
+  libraryOtherCategoryGrid.replaceChildren();
+
+  const selectedInterests = Array.isArray(personalizationAnswers.interests)
+    ? personalizationAnswers.interests
+    : [];
+  const normalizedSelectedInterests = new Set(
+    selectedInterests.map((interest) => interest.trim().toLowerCase().replace(/\s+/g, " "))
+  );
+
+  const yourCategories = [];
+  const otherCategories = [];
 
   exerciseLibraryCategories.forEach((category) => {
+    const normalizedCategoryName = category.name.trim().toLowerCase().replace(/\s+/g, " ");
+    if (normalizedSelectedInterests.has(normalizedCategoryName)) {
+      yourCategories.push(category);
+    } else {
+      otherCategories.push(category);
+    }
+  });
+
+  libraryYourSection.hidden = yourCategories.length === 0;
+
+  function appendCategory(category, grid) {
     const categoryExercises = exerciseLibraryData.filter((exercise) => exercise.category === category.name);
     const button = document.createElement("button");
     const symbol = document.createElement("span");
@@ -2111,8 +2153,11 @@ function renderLibraryCategories() {
       selectedLibraryCategory = category;
       renderLibraryExercises(category);
     });
-    libraryCategoryGrid.append(button);
-  });
+    grid.append(button);
+  }
+
+  yourCategories.forEach((category) => appendCategory(category, libraryYourCategoryGrid));
+  otherCategories.forEach((category) => appendCategory(category, libraryOtherCategoryGrid));
 }
 
 function renderLibraryExercises(category) {
@@ -2181,7 +2226,7 @@ document.querySelector("#library-category-title").setAttribute("tabindex", "-1")
 libraryBackButton.addEventListener("click", () => {
   libraryExerciseView.hidden = true;
   libraryCategoryView.hidden = false;
-  const selectedCategoryButton = libraryCategoryGrid.querySelector(`[data-category="${selectedLibraryCategory?.key}"]`);
+  const selectedCategoryButton = document.querySelector(`[data-category="${selectedLibraryCategory?.key}"]`);
   selectedCategoryButton?.focus();
 });
 

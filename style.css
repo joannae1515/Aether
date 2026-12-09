@@ -879,6 +879,38 @@ main {
   font-weight: 600;
 }
 
+.water-save-button {
+  margin-top: 12px;
+  padding: 7px 10px;
+  color: var(--on-accent);
+  background: var(--green);
+  border: 1px solid var(--green);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.water-save-button:disabled {
+  color: var(--disabled-text);
+  background: var(--soft);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+.water-save-button:focus-visible {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 2px;
+}
+
+.water-save-status {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  color: var(--olive);
+  font-weight: 600;
+}
+
 .reflection-form {
   display: grid;
   gap: 16px;
@@ -1121,6 +1153,15 @@ main {
   color: var(--charcoal);
   font-size: 1.15rem;
   font-weight: 650;
+}
+
+.library-category-section {
+  display: grid;
+  gap: 0;
+}
+
+.library-category-section + .library-category-section {
+  margin-top: 28px;
 }
 
 .library-category-grid {
