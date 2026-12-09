@@ -685,14 +685,6 @@ const plannerExerciseSubmit = document.querySelector("#planner-exercise-submit")
 const plannerExerciseCancel = document.querySelector("#planner-exercise-cancel");
 const plannerExerciseList = document.querySelector("#planner-exercise-list");
 const plannerExerciseEmpty = document.querySelector("#planner-exercise-empty");
-const plannerActivityForm = document.querySelector("#planner-activity-form");
-const plannerActivityName = document.querySelector("#planner-activity-name");
-const plannerActivityTime = document.querySelector("#planner-activity-time");
-const plannerActivityDescription = document.querySelector("#planner-activity-description");
-const plannerActivitySubmit = document.querySelector("#planner-activity-submit");
-const plannerActivityCancel = document.querySelector("#planner-activity-cancel");
-const plannerActivityList = document.querySelector("#planner-activity-list");
-const plannerActivityEmpty = document.querySelector("#planner-activity-empty");
 const plannerNotes = document.querySelector("#planner-notes");
 const plannerSaveStatus = document.querySelector("#planner-save-status");
 const calendarStorageKey = "health-tracker-calendar-plans";
@@ -722,7 +714,6 @@ let selectedCalendarDate = today;
 let selectedCheckinDate = today;
 let plannerOpen = false;
 let editingPlannerExerciseIndex = null;
-let editingPlannerActivityIndex = null;
 
 function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -909,18 +900,6 @@ function updatePlannerExerciseCompletion(index, completed) {
   renderActivitySummary(selectedCheckinDate);
 }
 
-function updatePlannerActivityCompletion(index, completed) {
-  const plans = getCalendarPlans();
-  const dailyPlan = getDailyPlan(plans, selectedCalendarDate);
-  const activity = dailyPlan.activities[index];
-  if (!activity) {
-    return;
-  }
-  activity.completed = completed;
-  saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
-  renderActivitySummary(selectedCheckinDate);
-}
-
 function renderPlannerExercises(dailyPlan) {
   plannerExerciseList.replaceChildren();
   plannerExerciseEmpty.hidden = dailyPlan.exercises.length > 0;
@@ -977,61 +956,6 @@ function renderPlannerExercises(dailyPlan) {
   });
 }
 
-function renderPlannerActivities(dailyPlan) {
-  plannerActivityList.replaceChildren();
-  plannerActivityEmpty.hidden = dailyPlan.activities.length > 0;
-
-  dailyPlan.activities.forEach((activity, index) => {
-    const item = document.createElement("li");
-    const label = document.createElement("label");
-    const checkbox = document.createElement("input");
-    const details = document.createElement("span");
-    const name = document.createElement("strong");
-    const time = document.createElement("span");
-    const description = document.createElement("span");
-    const actions = document.createElement("div");
-
-    item.className = "planner-entry";
-    item.classList.toggle("is-complete", activity.completed);
-    label.className = "planner-entry-label";
-    checkbox.type = "checkbox";
-    checkbox.checked = activity.completed;
-    checkbox.setAttribute("aria-label", `Mark ${activity.name} complete`);
-    checkbox.addEventListener("change", () => {
-      item.classList.toggle("is-complete", checkbox.checked);
-      updatePlannerActivityCompletion(index, checkbox.checked);
-    });
-
-    details.className = "planner-entry-details";
-    name.className = "planner-entry-name";
-    name.textContent = activity.name;
-    time.className = "planner-entry-meta";
-    time.textContent = activity.time;
-    details.append(name, time);
-    if (activity.description) {
-      description.className = "planner-entry-meta";
-      description.textContent = activity.description;
-      details.append(description);
-    }
-    label.append(checkbox, details);
-
-    actions.className = "planner-entry-actions";
-    actions.append(
-      createPlannerAction("Edit", activity.name, () => beginPlannerActivityEdit(index)),
-      createPlannerAction("Delete", activity.name, () => {
-        cancelPlannerActivityEdit();
-        const plans = getCalendarPlans();
-        const datePlan = getDailyPlan(plans, selectedCalendarDate);
-        datePlan.activities.splice(index, 1);
-        saveDailyPlan(plans, selectedCalendarDate, datePlan);
-        renderDailyPlanner();
-      })
-    );
-    item.append(label, actions);
-    plannerActivityList.append(item);
-  });
-}
-
 function renderDailyPlanner() {
   calendarLayout.classList.toggle("has-planner", plannerOpen);
   dailyPlanner.hidden = !plannerOpen;
@@ -1039,7 +963,6 @@ function renderDailyPlanner() {
   const dailyPlan = getDailyPlan(getCalendarPlans(), selectedCalendarDate);
   plannerNotes.value = dailyPlan.notes;
   renderPlannerExercises(dailyPlan);
-  renderPlannerActivities(dailyPlan);
   renderActivitySummary(selectedCheckinDate);
 }
 
@@ -1331,7 +1254,6 @@ function renderCalendar() {
       calendarDate = new Date(date.getFullYear(), date.getMonth(), 1);
       plannerOpen = true;
       cancelPlannerExerciseEdit();
-      cancelPlannerActivityEdit();
       renderCalendar();
     });
 
@@ -1441,67 +1363,6 @@ plannerExerciseForm.addEventListener("submit", (event) => {
 });
 
 plannerExerciseCancel.addEventListener("click", cancelPlannerExerciseEdit);
-
-function resetPlannerActivityForm() {
-  editingPlannerActivityIndex = null;
-  plannerActivityForm.reset();
-  plannerActivitySubmit.textContent = "Add activity";
-  plannerActivityCancel.hidden = true;
-}
-
-function cancelPlannerActivityEdit() {
-  resetPlannerActivityForm();
-}
-
-function beginPlannerActivityEdit(index) {
-  const dailyPlan = getDailyPlan(getCalendarPlans(), selectedCalendarDate);
-  const activity = dailyPlan.activities[index];
-  if (!activity) {
-    return;
-  }
-
-  editingPlannerActivityIndex = index;
-  plannerActivityName.value = activity.name;
-  plannerActivityTime.value = activity.time;
-  plannerActivityDescription.value = activity.description;
-  plannerActivitySubmit.textContent = "Save activity";
-  plannerActivityCancel.hidden = false;
-  plannerActivityForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  plannerActivityName.focus();
-}
-
-plannerActivityForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const name = plannerActivityName.value.trim();
-  if (!name) {
-    plannerActivityName.focus();
-    return;
-  }
-
-  const plans = getCalendarPlans();
-  const dailyPlan = getDailyPlan(plans, selectedCalendarDate);
-  const previousActivity = editingPlannerActivityIndex === null
-    ? null
-    : dailyPlan.activities[editingPlannerActivityIndex];
-  const activity = {
-    id: previousActivity?.id || createPlannerItemId(),
-    name,
-    time: plannerActivityTime.value,
-    description: plannerActivityDescription.value.trim(),
-    completed: previousActivity?.completed || false
-  };
-
-  if (editingPlannerActivityIndex === null) {
-    dailyPlan.activities.push(activity);
-  } else {
-    dailyPlan.activities[editingPlannerActivityIndex] = activity;
-  }
-  saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
-  resetPlannerActivityForm();
-  renderDailyPlanner();
-});
-
-plannerActivityCancel.addEventListener("click", cancelPlannerActivityEdit);
 
 plannerNotes.addEventListener("input", () => {
   const plans = getCalendarPlans();
@@ -2607,7 +2468,6 @@ document.querySelector("#reset-app-confirm").addEventListener("click", () => {
   calendarDate = new Date(now.getFullYear(), now.getMonth(), 1);
   plannerOpen = false;
   cancelPlannerExerciseEdit();
-  cancelPlannerActivityEdit();
   renderCalendar();
   renderDailyCheckins();
   document.querySelector("#rewards-status").textContent = "";

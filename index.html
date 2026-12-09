@@ -362,6 +362,7 @@
 
           <section class="planner-section" aria-labelledby="planner-exercises-heading">
             <h3 id="planner-exercises-heading">Exercise Schedule</h3>
+            <p class="planner-points-note">Each exercise you complete earns 3 points.</p>
             <form class="planner-form" id="planner-exercise-form">
               <label for="planner-exercise-select">Choose from the Exercise Library</label>
               <select id="planner-exercise-select" name="library-exercise" required>
@@ -411,24 +412,6 @@
             </form>
             <p class="planner-empty" id="planner-exercise-empty">No exercises planned yet.</p>
             <ul class="planner-entry-list" id="planner-exercise-list" aria-label="Exercises planned for this date"></ul>
-          </section>
-
-          <section class="planner-section" aria-labelledby="planner-activities-heading">
-            <h3 id="planner-activities-heading">Other Activities</h3>
-            <form class="planner-form" id="planner-activity-form">
-              <label for="planner-activity-name">Activity</label>
-              <input id="planner-activity-name" name="activity" type="text" maxlength="100" placeholder="For example, read a book" required>
-              <label for="planner-activity-time">Time</label>
-              <input id="planner-activity-time" name="time" type="time" required>
-              <label for="planner-activity-description">Description</label>
-              <textarea id="planner-activity-description" name="description" rows="2" maxlength="240" placeholder="Add a little more detail"></textarea>
-              <div class="planner-form-actions">
-                <button class="planner-submit-button" id="planner-activity-submit" type="submit">Add activity</button>
-                <button class="planner-cancel-button" id="planner-activity-cancel" type="button" hidden>Cancel editing</button>
-              </div>
-            </form>
-            <p class="planner-empty" id="planner-activity-empty">No activities planned yet.</p>
-            <ul class="planner-entry-list" id="planner-activity-list" aria-label="Activities planned for this date"></ul>
           </section>
 
           <section class="planner-section" aria-labelledby="planner-notes-heading">

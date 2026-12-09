@@ -1354,6 +1354,12 @@ main {
   font-size: 0.9rem;
 }
 
+.planner-points-note {
+  margin: -4px 0 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .planner-entry-list {
   display: grid;
   gap: 8px;
