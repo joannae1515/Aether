@@ -121,7 +121,47 @@ function awardPointsOnce(eventKey, points) {
 }
 
 function awardPlannerPoints(date, plannerItemId) {
-  awardPointsOnce(`planner:${date}:${plannerItemId}`, 3);
+  const legacyEventKey = `planner:${date}:${plannerItemId}`;
+  const legacyEventPrefix = `planner:${date}:`;
+  const taskEventPrefix = `planner-exercise-task:${date}:`;
+  const dailyPlan = getDailyPlan(getCalendarPlans(), date);
+  const exercise = dailyPlan.exercises.find((item) => item.id === plannerItemId);
+  if (!exercise) {
+    return false;
+  }
+
+  const taskEventKey = `${taskEventPrefix}${plannerItemId}`;
+  const exerciseEventKey = `planner-exercise-name:${date}:${exercise.name.trim().toLowerCase()}`;
+  rewardData = loadRewardData();
+  if (
+    Object.hasOwn(rewardData.awarded, legacyEventKey) ||
+    Object.hasOwn(rewardData.awarded, taskEventKey) ||
+    Object.hasOwn(rewardData.awarded, exerciseEventKey)
+  ) {
+    return false;
+  }
+
+  const dailyExerciseRewards = Object.keys(rewardData.awarded)
+    .filter((eventKey) => eventKey.startsWith(taskEventPrefix) && rewardData.awarded[eventKey])
+    .length;
+  const activityIds = new Set(dailyPlan.activities.map((activity) => activity.id));
+  const legacyExerciseRewards = Object.keys(rewardData.awarded)
+    .filter((eventKey) =>
+      eventKey.startsWith(legacyEventPrefix) &&
+      rewardData.awarded[eventKey] &&
+      !activityIds.has(eventKey.slice(legacyEventPrefix.length))
+    )
+    .length;
+  if (dailyExerciseRewards + legacyExerciseRewards >= 5) {
+    return false;
+  }
+
+  rewardData.awarded[taskEventKey] = true;
+  rewardData.awarded[exerciseEventKey] = true;
+  rewardData.points += 2;
+  saveRewardData();
+  renderRewards();
+  return true;
 }
 
 function createPlannerItemId() {
@@ -685,6 +725,8 @@ const plannerExerciseSubmit = document.querySelector("#planner-exercise-submit")
 const plannerExerciseCancel = document.querySelector("#planner-exercise-cancel");
 const plannerExerciseList = document.querySelector("#planner-exercise-list");
 const plannerExerciseEmpty = document.querySelector("#planner-exercise-empty");
+const plannerExerciseLimit = document.querySelector("#planner-exercise-limit");
+const plannerExerciseStatus = document.querySelector("#planner-exercise-status");
 const plannerNotes = document.querySelector("#planner-notes");
 const plannerSaveStatus = document.querySelector("#planner-save-status");
 const calendarStorageKey = "health-tracker-calendar-plans";
@@ -714,6 +756,7 @@ let selectedCalendarDate = today;
 let selectedCheckinDate = today;
 let plannerOpen = false;
 let editingPlannerExerciseIndex = null;
+const dailyExerciseLimit = 5;
 
 function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -831,6 +874,18 @@ function getExerciseTrackingType(exercise) {
     : "duration";
 }
 
+function getExerciseIdentity(name) {
+  return name.trim().toLowerCase();
+}
+
+function updatePlannerExerciseAvailability(dailyPlan) {
+  const limitReached = dailyPlan.exercises.length >= dailyExerciseLimit;
+  const addingExercise = editingPlannerExerciseIndex === null;
+  plannerExerciseLimit.hidden = !limitReached;
+  plannerExerciseForm.hidden = limitReached && addingExercise;
+  plannerExerciseSubmit.disabled = limitReached && addingExercise;
+}
+
 function populatePlannerExerciseOptions() {
   plannerExerciseSelect.replaceChildren();
   const placeholder = document.createElement("option");
@@ -903,6 +958,7 @@ function updatePlannerExerciseCompletion(index, completed) {
 function renderPlannerExercises(dailyPlan) {
   plannerExerciseList.replaceChildren();
   plannerExerciseEmpty.hidden = dailyPlan.exercises.length > 0;
+  updatePlannerExerciseAvailability(dailyPlan);
 
   dailyPlan.exercises.forEach((exercise, index) => {
     const item = document.createElement("li");
@@ -962,6 +1018,7 @@ function renderDailyPlanner() {
   dailyPlannerDate.textContent = formatPlannerDate(selectedCalendarDate);
   const dailyPlan = getDailyPlan(getCalendarPlans(), selectedCalendarDate);
   plannerNotes.value = dailyPlan.notes;
+  plannerExerciseStatus.textContent = "";
   renderPlannerExercises(dailyPlan);
   renderActivitySummary(selectedCheckinDate);
 }
@@ -1302,6 +1359,8 @@ function beginPlannerExerciseEdit(index) {
   }
 
   editingPlannerExerciseIndex = index;
+  updatePlannerExerciseAvailability(dailyPlan);
+  plannerExerciseStatus.textContent = "";
   plannerExerciseSelect.value = exercise.custom || exercise.libraryIndex === null
     ? "custom"
     : String(exercise.libraryIndex);
@@ -1339,6 +1398,27 @@ plannerExerciseForm.addEventListener("submit", (event) => {
   const previousExercise = editingPlannerExerciseIndex === null
     ? null
     : dailyPlan.exercises[editingPlannerExerciseIndex];
+  if (editingPlannerExerciseIndex !== null && !previousExercise) {
+    cancelPlannerExerciseEdit();
+    renderDailyPlanner();
+    plannerExerciseStatus.textContent = "This exercise is no longer in the schedule. Please try again.";
+    return;
+  }
+  if (editingPlannerExerciseIndex === null && dailyPlan.exercises.length >= dailyExerciseLimit) {
+    plannerExerciseStatus.textContent = "You've reached your daily limit of 5 exercises!";
+    renderDailyPlanner();
+    return;
+  }
+  const exerciseIdentity = getExerciseIdentity(name);
+  const duplicateExercise = dailyPlan.exercises.some((scheduledExercise, index) =>
+    index !== editingPlannerExerciseIndex &&
+    getExerciseIdentity(scheduledExercise.name) === exerciseIdentity
+  );
+  if (duplicateExercise) {
+    plannerExerciseStatus.textContent = "You've already added this exercise today!";
+    return;
+  }
+
   const exercise = {
     id: previousExercise?.id || createPlannerItemId(),
     name,
@@ -1358,6 +1438,7 @@ plannerExerciseForm.addEventListener("submit", (event) => {
     dailyPlan.exercises[editingPlannerExerciseIndex] = exercise;
   }
   saveDailyPlan(plans, selectedCalendarDate, dailyPlan);
+  plannerExerciseStatus.textContent = "";
   resetPlannerExerciseForm();
   renderDailyPlanner();
 });

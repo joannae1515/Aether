@@ -1128,6 +1128,7 @@ main {
 }
 
 #daily-planner[hidden],
+#planner-exercise-form[hidden],
 .planner-field-pair[hidden],
 #planner-custom-exercise-fields[hidden],
 .planner-form-actions [hidden],

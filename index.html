@@ -362,7 +362,8 @@
 
           <section class="planner-section" aria-labelledby="planner-exercises-heading">
             <h3 id="planner-exercises-heading">Exercise Schedule</h3>
-            <p class="planner-points-note">Each exercise you complete earns 3 points.</p>
+            <p class="planner-points-note">Each completed exercise earns 2 points, up to 5 exercises per day.</p>
+            <p class="planner-empty" id="planner-exercise-limit" role="status" hidden>You've reached your daily limit of 5 exercises!</p>
             <form class="planner-form" id="planner-exercise-form">
               <label for="planner-exercise-select">Choose from the Exercise Library</label>
               <select id="planner-exercise-select" name="library-exercise" required>
@@ -412,6 +413,7 @@
             </form>
             <p class="planner-empty" id="planner-exercise-empty">No exercises planned yet.</p>
             <ul class="planner-entry-list" id="planner-exercise-list" aria-label="Exercises planned for this date"></ul>
+            <p class="planner-save-status" id="planner-exercise-status" role="status" aria-live="polite"></p>
           </section>
 
           <section class="planner-section" aria-labelledby="planner-notes-heading">
@@ -561,10 +563,11 @@
           <article class="points-guide-item exercise-guide-item">
             <span class="points-guide-icon" aria-hidden="true">✓</span>
             <div>
-              <h3>Exercise Schedule <span>+3 points per task</span></h3>
+              <h3>Exercise Schedule <span>+2 points per task (up to 10/day)</span></h3>
               <ul>
                 <li>Complete tasks in the Exercise Schedule in the Calendar's Daily Planner.</li>
-                <li>Earn 3 points for each individual exercise task you complete.</li>
+                <li>Earn 2 points for each completed exercise, up to 5 exercises per day.</li>
+                <li>You can only add the same exercise once per day.</li>
                 <li>Each task can only earn points once, even if you uncheck and complete it again.</li>
               </ul>
             </div>
